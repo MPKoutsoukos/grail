@@ -11,7 +11,13 @@ import { NoteRow, ago } from './NoteRow'
 // Echoes: an older fragment resurfaced, anniversaries first. Stable for the day.
 function pickEcho(notes: Note[], salt: number): Note | null {
   const now = new Date()
-  const old = notes.filter((n) => noteKind(n) === 'timeline' && !isDeleted(n) && n.body.trim() && now.getTime() - n.created > 7 * 86_400_000)
+  const old = notes.filter(
+    (n) =>
+      noteKind(n) === 'timeline' &&
+      !isDeleted(n) &&
+      n.body.trim() &&
+      now.getTime() - n.created > 7 * 86_400_000,
+  )
   if (!old.length) return null
   const anniversaries = old.filter((n) => new Date(n.created).getDate() === now.getDate())
   const pool = anniversaries.length ? anniversaries : old
@@ -19,7 +25,8 @@ function pickEcho(notes: Note[], salt: number): Note | null {
 }
 
 function bucket(ts: number): string {
-  const d = new Date(ts), now = new Date()
+  const d = new Date(ts),
+    now = new Date()
   const day = (x: Date) => Math.floor((x.getTime() - x.getTimezoneOffset() * 60_000) / 86_400_000)
   const diff = day(now) - day(d)
   if (diff === 0) return 'Today'
@@ -29,8 +36,18 @@ function bucket(ts: number): string {
   return d.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
 }
 
-export function BrowseScreen({ notes, removedIds, echoes, onOpen, header }: {
-  notes: Note[]; removedIds: Set<string>; echoes: boolean; onOpen: (n: Note) => void; header: React.ReactNode
+export function BrowseScreen({
+  notes,
+  removedIds,
+  echoes,
+  onOpen,
+  header,
+}: {
+  notes: Note[]
+  removedIds: Set<string>
+  echoes: boolean
+  onOpen: (n: Note) => void
+  header: React.ReactNode
 }) {
   const { c } = useTheme()
   const [q, setQ] = useState('')
@@ -49,15 +66,14 @@ export function BrowseScreen({ notes, removedIds, echoes, onOpen, header }: {
     }
     return out
   }, [filtered, q])
-  const renderItem = useCallback(({ item }: { item: Note }) => <NoteRow note={item} onOpen={onOpen} outOfRead={removedIds.has(item.id)} />, [onOpen, removedIds])
+  const renderItem = useCallback(
+    ({ item }: { item: Note }) => <NoteRow note={item} onOpen={onOpen} outOfRead={removedIds.has(item.id)} />,
+    [onOpen, removedIds],
+  )
 
   return (
     <View style={{ flex: 1, backgroundColor: c.ink }}>
-      <Header
-        title={<EnvMark />}
-        sub={`${shown} ${shown === 1 ? 'fragment' : 'fragments'}`}
-        right={header}
-      />
+      <Header title={<EnvMark />} sub={`${shown} ${shown === 1 ? 'fragment' : 'fragments'}`} right={header} />
       <SectionList
         sections={sections}
         keyExtractor={(n) => n.id}
@@ -70,13 +86,36 @@ export function BrowseScreen({ notes, removedIds, echoes, onOpen, header }: {
         removeClippedSubviews
         ListHeaderComponent={
           <View>
-            <View style={{ marginBottom: 16 }}><SearchField value={q} onChange={setQ} /></View>
+            <View style={{ marginBottom: 16 }}>
+              <SearchField value={q} onChange={setQ} />
+            </View>
             {echo && (
               <Animated.View entering={FadeIn.duration(320)}>
-                <Press onPress={() => onOpen(echo)} scale={0.985} style={{ backgroundColor: c.inkSurface, borderRadius: 20, padding: 16, paddingRight: 48, marginBottom: 18 }}>
-                  <Eyebrow color={c.accentLight} style={{ marginBottom: 8 }}>✦ echo · {ago(echo.created)}</Eyebrow>
-                  <Text numberOfLines={3} style={{ fontFamily: F.serifItalic, fontSize: 17, lineHeight: 27, color: c.paperDim }}>“{excerpt(echo.body, 220)}”</Text>
-                  <Press onPress={() => setSalt((x) => x + 1)} accessibilityLabel="Another echo" style={{ position: 'absolute', right: 6, top: 6, padding: 10 }}>
+                <Press
+                  onPress={() => onOpen(echo)}
+                  scale={0.985}
+                  style={{
+                    backgroundColor: c.inkSurface,
+                    borderRadius: 20,
+                    padding: 16,
+                    paddingRight: 48,
+                    marginBottom: 18,
+                  }}
+                >
+                  <Eyebrow color={c.accentLight} style={{ marginBottom: 8 }}>
+                    ✦ echo · {ago(echo.created)}
+                  </Eyebrow>
+                  <Text
+                    numberOfLines={3}
+                    style={{ fontFamily: F.serifItalic, fontSize: 17, lineHeight: 27, color: c.paperDim }}
+                  >
+                    “{excerpt(echo.body, 220)}”
+                  </Text>
+                  <Press
+                    onPress={() => setSalt((x) => x + 1)}
+                    accessibilityLabel="Another echo"
+                    style={{ position: 'absolute', right: 6, top: 6, padding: 10 }}
+                  >
                     <Icon.shuffle color={c.paperDimmer} size={18} />
                   </Press>
                 </Press>
@@ -84,12 +123,34 @@ export function BrowseScreen({ notes, removedIds, echoes, onOpen, header }: {
             )}
           </View>
         }
-        renderSectionHeader={({ section }) => (section.title ? <Eyebrow style={{ marginTop: 8, marginBottom: 8, marginLeft: 4 }}>{section.title}</Eyebrow> : null)}
-        ListEmptyComponent={notes.length === 0
-          ? <Empty icon={<Icon.pen color={c.accentLight} />} title="An empty vessel">Tap + to write your first fragment. Everything stays in plain markdown files.</Empty>
-          : <Empty icon={<Icon.search color={c.accentLight} />} title="Nothing matches">Try fewer words, or a #tag.</Empty>}
+        renderSectionHeader={({ section }) =>
+          section.title ? (
+            <Eyebrow style={{ marginTop: 8, marginBottom: 8, marginLeft: 4 }}>{section.title}</Eyebrow>
+          ) : null
+        }
+        ListEmptyComponent={
+          notes.length === 0 ? (
+            <Empty icon={<Icon.pen color={c.accentLight} />} title="An empty vessel">
+              Tap + to write your first fragment. Everything stays in plain markdown files.
+            </Empty>
+          ) : (
+            <Empty icon={<Icon.search color={c.accentLight} />} title="Nothing matches">
+              Try fewer words, or a #tag.
+            </Empty>
+          )
+        }
       />
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 24, backgroundColor: alpha(c.ink, 0) }} />
+      <View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 24,
+          backgroundColor: alpha(c.ink, 0),
+        }}
+      />
     </View>
   )
 }

@@ -31,7 +31,11 @@ export function memoryStore(): FileStore & { files: Map<string, Uint8Array> } {
       if (!f) throw new Error(`not found: ${n}`)
       return f
     },
-    write: async (n, d) => { files.set(n, d) },
-    remove: async (n) => { files.delete(n) },
+    write: async (n, d) => {
+      files.set(n, d)
+    },
+    remove: async (n) => {
+      files.delete(n)
+    },
   }
 }

@@ -4,7 +4,11 @@ import { DEFAULT_THEME, isLight, type Theme, type ThemeColors } from '@grail/cor
 // Same eight colours as the desktop (the theme rides along in the synced settings).
 export type Palette = ThemeColors & { light: boolean; onAccent: string }
 
-export const palette = (t: Theme = DEFAULT_THEME): Palette => ({ ...t.colors, light: isLight(t), onAccent: '#fffaf2' })
+export const palette = (t: Theme = DEFAULT_THEME): Palette => ({
+  ...t.colors,
+  light: isLight(t),
+  onAccent: '#fffaf2',
+})
 
 export const F = {
   serif: 'Newsreader_400Regular',
@@ -27,6 +31,14 @@ export function alpha(hex: string, a: number): string {
 
 const Ctx = createContext<{ c: Palette; read: string }>({ c: palette(), read: F.serif })
 export const useTheme = () => useContext(Ctx)
-export function ThemeProvider({ theme, reading, children }: { theme: Theme; reading: ReadingFont; children: ReactNode }) {
+export function ThemeProvider({
+  theme,
+  reading,
+  children,
+}: {
+  theme: Theme
+  reading: ReadingFont
+  children: ReactNode
+}) {
   return <Ctx.Provider value={{ c: palette(theme), read: readFace(reading) }}>{children}</Ctx.Provider>
 }

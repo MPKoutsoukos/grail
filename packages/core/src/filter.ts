@@ -9,7 +9,11 @@ import { inCategory, isDeleted, wantsDeleted } from './note.ts'
 //   OR        → splits the query into alternative groups
 // Within a group every term must hold (AND); a note matches if ANY group holds.
 
-interface Term { negate: boolean; tag: string | null; text: string | null }
+interface Term {
+  negate: boolean
+  tag: string | null
+  text: string | null
+}
 type Group = Term[]
 
 function parseTerm(raw: string): Term | null {
@@ -29,7 +33,11 @@ function parseQuery(q: string): Group[] {
   const groups: Group[] = []
   let cur: Group = []
   for (const tok of tokens) {
-    if (tok.toUpperCase() === 'OR') { groups.push(cur); cur = []; continue }
+    if (tok.toUpperCase() === 'OR') {
+      groups.push(cur)
+      cur = []
+      continue
+    }
     const term = parseTerm(tok)
     if (term) cur.push(term)
   }

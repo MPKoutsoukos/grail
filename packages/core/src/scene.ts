@@ -10,9 +10,11 @@ export interface SceneElement {
   tool: Tool
   stroke: string
   strokeWidth: number
-  points?: number[]                 // pen / eraser / line: x0, y0, x1, y1, …
-  x?: number; y?: number            // rect / ellipse: top-left
-  width?: number; height?: number
+  points?: number[] // pen / eraser / line: x0, y0, x1, y1, …
+  x?: number
+  y?: number // rect / ellipse: top-left
+  width?: number
+  height?: number
 }
 
 export interface Scene {
@@ -32,7 +34,12 @@ export function parseScene(raw: string | null): Scene | null {
   if (!raw) return null
   try {
     const s = JSON.parse(raw) as Partial<Scene>
-    return { width: s.width, height: s.height, background: s.background, elements: Array.isArray(s.elements) ? s.elements : [] }
+    return {
+      width: s.width,
+      height: s.height,
+      background: s.background,
+      elements: Array.isArray(s.elements) ? s.elements : [],
+    }
   } catch {
     return null
   }
@@ -44,7 +51,8 @@ export function parseScene(raw: string | null): Scene | null {
  */
 export function sceneSize(scene: Scene, view: { w: number; h: number }): { w: number; h: number } {
   if (scene.width && scene.height) return { w: scene.width, h: scene.height }
-  let w = view.w, h = view.h
+  let w = view.w,
+    h = view.h
   for (const e of scene.elements) {
     const pad = e.strokeWidth
     if (e.points) {
@@ -70,8 +78,14 @@ export function fitScene(scene: { w: number; h: number }, view: { w: number; h: 
 export function normalizeElement(el: SceneElement): SceneElement {
   if (el.width === undefined || el.height === undefined) return el
   let { x = 0, y = 0, width, height } = el
-  if (width < 0) { x += width; width = -width }
-  if (height < 0) { y += height; height = -height }
+  if (width < 0) {
+    x += width
+    width = -width
+  }
+  if (height < 0) {
+    y += height
+    height = -height
+  }
   return { ...el, x, y, width, height }
 }
 

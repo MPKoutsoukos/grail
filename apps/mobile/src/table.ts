@@ -19,8 +19,16 @@ export function parseRow(line: string): string[] {
   let cur = ''
   const s = line.trim().replace(/^\|/, '').replace(/\|$/, '')
   for (let i = 0; i < s.length; i++) {
-    if (s[i] === '\\' && s[i + 1] === '|') { cur += '|'; i++; continue }
-    if (s[i] === '|') { cells.push(cur.trim()); cur = ''; continue }
+    if (s[i] === '\\' && s[i + 1] === '|') {
+      cur += '|'
+      i++
+      continue
+    }
+    if (s[i] === '|') {
+      cells.push(cur.trim())
+      cur = ''
+      continue
+    }
     cur += s[i]
   }
   cells.push(cur.trim())
@@ -31,7 +39,12 @@ export function splitSegments(body: string): Segment[] {
   const lines = body.split('\n')
   const out: Segment[] = []
   let text: string[] = []
-  const flush = () => { if (text.length) { out.push({ kind: 'text', text: text.join('\n') }); text = [] } }
+  const flush = () => {
+    if (text.length) {
+      out.push({ kind: 'text', text: text.join('\n') })
+      text = []
+    }
+  }
   for (let i = 0; i < lines.length; i++) {
     if (isRow(lines[i]) && i + 1 < lines.length && SEP.test(lines[i + 1])) {
       flush()
@@ -82,7 +95,11 @@ export function editableSegments(body: string): Segment[] {
   return out
 }
 
-export const emptyTable = (): string[][] => [['', ''], ['', '']]
+export const emptyTable = (): string[][] => [
+  ['', ''],
+  ['', ''],
+]
 
 /** Does a table start at line i? (a `| … |` row followed by a `| --- |` separator) */
-export const tableStartsAt = (lines: string[], i: number) => isRow(lines[i]) && i + 1 < lines.length && SEP.test(lines[i + 1])
+export const tableStartsAt = (lines: string[], i: number) =>
+  isRow(lines[i]) && i + 1 < lines.length && SEP.test(lines[i + 1])

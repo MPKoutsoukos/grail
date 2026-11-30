@@ -29,7 +29,9 @@ test('reads notes gray-matter wrote', () => {
 })
 
 test('reads flow lists, double quotes, CRLF, empty lists and bare keys', () => {
-  const { data, body } = parseFrontmatter('---\r\nid: "42"\r\ntags: [a, "b, c", \'d\']\r\nempty: []\r\nnothing:\r\ntitle: "#places"\r\n---\r\n\r\nhello\r\n')
+  const { data, body } = parseFrontmatter(
+    '---\r\nid: "42"\r\ntags: [a, "b, c", \'d\']\r\nempty: []\r\nnothing:\r\ntitle: "#places"\r\n---\r\n\r\nhello\r\n',
+  )
   assert.deepEqual(data, { id: '42', tags: ['a', 'b, c', 'd'], empty: [], nothing: null, title: '#places' })
   assert.equal(body.trim(), 'hello')
 })
@@ -39,10 +41,31 @@ test('a file without frontmatter is all body', () => {
 })
 
 test('round-trips tricky titles and bodies', () => {
-  const titles = ['#places', '2026-06-13 14:02', 'Names: I keep losing', "it's 'quoted'", '  padded ', 'true', '123',
-    'Ελληνικά', 'a # not a comment', '[bracketed]', 'emoji ✦', '- dash first', 'line"quote']
+  const titles = [
+    '#places',
+    '2026-06-13 14:02',
+    'Names: I keep losing',
+    "it's 'quoted'",
+    '  padded ',
+    'true',
+    '123',
+    'Ελληνικά',
+    'a # not a comment',
+    '[bracketed]',
+    'emoji ✦',
+    '- dash first',
+    'line"quote',
+  ]
   for (const title of titles) {
-    const n: Note = { id: '1', type: 'text', title, body: '---\nnot frontmatter\n---', tags: ['x'], created: 1, updated: 2 }
+    const n: Note = {
+      id: '1',
+      type: 'text',
+      title,
+      body: '---\nnot frontmatter\n---',
+      tags: ['x'],
+      created: 1,
+      updated: 2,
+    }
     const back = markdownToNote('1.md', noteToMarkdown(n))
     assert.equal(back.title, title, `title ${JSON.stringify(title)}`)
     assert.equal(back.body, n.body)
@@ -62,7 +85,11 @@ test('excerpts skip markdown and tags', () => {
 
 test('scenes: older drawings get a size that holds everything; fitting centres them', async () => {
   const { sceneSize, fitScene, parseScene } = await import('./scene.ts')
-  const legacy = parseScene(JSON.stringify({ elements: [{ id: 'a', tool: 'pen', stroke: '#fff', strokeWidth: 4, points: [10, 10, 1200, 700] }] }))!
+  const legacy = parseScene(
+    JSON.stringify({
+      elements: [{ id: 'a', tool: 'pen', stroke: '#fff', strokeWidth: 4, points: [10, 10, 1200, 700] }],
+    }),
+  )!
   assert.deepEqual(sceneSize(legacy, { w: 400, h: 800 }), { w: 1204, h: 800 })
   assert.deepEqual(sceneSize({ width: 390, height: 700, elements: [] }, { w: 1, h: 1 }), { w: 390, h: 700 })
   const f = fitScene({ w: 400, h: 800 }, { w: 1200, h: 800 })
@@ -102,7 +129,10 @@ test('#deleted: hidden until asked for, and restorable', async () => {
   assert.equal(matchesQuery(d, '#deleted'), true)
   assert.equal(matchesQuery(d, '#deleted #npcs'), false) // npcs membership is suspended while deleted
   assert.deepEqual(categoryPool([d], 'npcs'), [])
-  assert.deepEqual(collectCategories([d, { ...n, id: '2' }]).map((t) => t.name), ['npcs', 'worldbuilding', 'deleted'])
+  assert.deepEqual(
+    collectCategories([d, { ...n, id: '2' }]).map((t) => t.name),
+    ['npcs', 'worldbuilding', 'deleted'],
+  )
   const r = restoreNote(d)
   assert.equal(isDeleted(r), false)
   assert.equal(r.body, n.body)

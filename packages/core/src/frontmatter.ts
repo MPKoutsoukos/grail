@@ -8,14 +8,20 @@ export type Frontmatter = Record<string, FmValue>
 
 const FENCE = /^---[ \t]*$/
 
-function unquoteSingle(s: string) { return s.slice(1, -1).replace(/''/g, "'") }
+function unquoteSingle(s: string) {
+  return s.slice(1, -1).replace(/''/g, "'")
+}
 
 function parseScalar(raw: string): FmValue {
   const s = raw.trim()
   if (s === '' || s === '~' || s === 'null') return null
   if (s.startsWith("'") && s.endsWith("'") && s.length >= 2) return unquoteSingle(s)
   if (s.startsWith('"') && s.endsWith('"') && s.length >= 2) {
-    try { return JSON.parse(s) as string } catch { return s.slice(1, -1) }
+    try {
+      return JSON.parse(s) as string
+    } catch {
+      return s.slice(1, -1)
+    }
   }
   if (s === 'true') return true
   if (s === 'false') return false
@@ -33,9 +39,13 @@ function splitFlow(body: string): string[] {
     if (q) {
       cur += c
       if (c === q && !(q === '"' && body[i - 1] === '\\')) q = null
-    } else if (c === '"' || c === "'") { q = c; cur += c }
-    else if (c === ',') { out.push(cur); cur = '' }
-    else cur += c
+    } else if (c === '"' || c === "'") {
+      q = c
+      cur += c
+    } else if (c === ',') {
+      out.push(cur)
+      cur = ''
+    } else cur += c
   }
   if (cur.trim()) out.push(cur)
   return out
@@ -68,8 +78,13 @@ export function parseFrontmatter(text: string): { data: Frontmatter; body: strin
     if (!kv) continue
     const [, key, rest] = kv
     // A bare `key:` is null in YAML, unless block-list items follow it.
-    if (rest.trim() === '') { data[key] = null; listKey = key }
-    else { data[key] = parseValue(rest); listKey = null }
+    if (rest.trim() === '') {
+      data[key] = null
+      listKey = key
+    } else {
+      data[key] = parseValue(rest)
+      listKey = null
+    }
   }
   return { data, body: lines.slice(end + 1).join('\n') }
 }
@@ -80,8 +95,13 @@ function formatScalar(v: FmValue): string {
   if (v === null) return 'null'
   if (typeof v === 'number' || typeof v === 'boolean') return String(v)
   if (Array.isArray(v)) return `[${v.map(formatScalar).join(', ')}]`
-  const needsQuote = !PLAIN.test(v) || v !== v.trim() || /^(true|false|null|~|yes|no|on|off)$/i.test(v) ||
-    /^[-+]?\d/.test(v) || v.includes(', ') || /[\[\]{}]/.test(v)
+  const needsQuote =
+    !PLAIN.test(v) ||
+    v !== v.trim() ||
+    /^(true|false|null|~|yes|no|on|off)$/i.test(v) ||
+    /^[-+]?\d/.test(v) ||
+    v.includes(', ') ||
+    /[\[\]{}]/.test(v)
   return needsQuote ? JSON.stringify(v) : v
 }
 

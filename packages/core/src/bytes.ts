@@ -28,8 +28,14 @@ export async function sha256(bytes: Uint8Array): Promise<string> {
 }
 
 const MIME: Record<string, string> = {
-  png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp',
-  gif: 'image/gif', svg: 'image/svg+xml', md: 'text/markdown', json: 'application/json',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+  gif: 'image/gif',
+  svg: 'image/svg+xml',
+  md: 'text/markdown',
+  json: 'application/json',
 }
 
 export const extOf = (name: string) => name.slice(name.lastIndexOf('.') + 1).toLowerCase()

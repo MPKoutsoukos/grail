@@ -14,9 +14,16 @@ import { Icon } from './icons'
 
 const T = 96
 
-const tick = () => { void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light) }
+const tick = () => {
+  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+}
 
-export function SwipeRow({ children, onLeft, onRight, rightLabel = 'Move' }: {
+export function SwipeRow({
+  children,
+  onLeft,
+  onRight,
+  rightLabel = 'Move',
+}: {
   children: ReactNode
   onLeft: () => void
   onRight?: () => void
@@ -35,7 +42,10 @@ export function SwipeRow({ children, onLeft, onRight, rightLabel = 'Move' }: {
       const dx = canRight ? e.translationX : Math.min(e.translationX, 24)
       x.value = dx
       const a = dx < -T ? -1 : dx > T ? 1 : 0
-      if (a !== armed.value) { armed.value = a; if (a !== 0) scheduleOnRN(tick) }
+      if (a !== armed.value) {
+        armed.value = a
+        if (a !== 0) scheduleOnRN(tick)
+      }
     },
     onDeactivate: () => {
       'worklet'
@@ -57,14 +67,28 @@ export function SwipeRow({ children, onLeft, onRight, rightLabel = 'Move' }: {
 
   return (
     <View>
-      <Animated.View style={[{ position: 'absolute', right: 6, top: 0, bottom: 0, justifyContent: 'center', alignItems: 'flex-end' }, del]}>
+      <Animated.View
+        style={[
+          {
+            position: 'absolute',
+            right: 6,
+            top: 0,
+            bottom: 0,
+            justifyContent: 'center',
+            alignItems: 'flex-end',
+          },
+          del,
+        ]}
+      >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Text style={{ fontFamily: F.sansMedium, fontSize: 13, color: '#f87171' }}>Delete</Text>
           <Icon.trash color="#f87171" size={20} />
         </View>
       </Animated.View>
       {canRight && (
-        <Animated.View style={[{ position: 'absolute', left: 6, top: 0, bottom: 0, justifyContent: 'center' }, move]}>
+        <Animated.View
+          style={[{ position: 'absolute', left: 6, top: 0, bottom: 0, justifyContent: 'center' }, move]}
+        >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Icon.chapters color={c.accentLight} size={20} />
             <Text style={{ fontFamily: F.sansMedium, fontSize: 13, color: c.accentLight }}>{rightLabel}</Text>

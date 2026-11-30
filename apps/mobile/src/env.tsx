@@ -20,8 +20,22 @@ export function EnvMark() {
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <Wordmark size={30} color={c.accentLight} />
       {env !== 'prod' && (
-        <Text style={{ fontFamily: F.mono, fontSize: 11, letterSpacing: 1, textTransform: 'uppercase', color: c.accentLight,
-          backgroundColor: alpha(c.accent, 0.16), borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2, overflow: 'hidden' }}>{env}</Text>
+        <Text
+          style={{
+            fontFamily: F.mono,
+            fontSize: 11,
+            letterSpacing: 1,
+            textTransform: 'uppercase',
+            color: c.accentLight,
+            backgroundColor: alpha(c.accent, 0.16),
+            borderRadius: 8,
+            paddingHorizontal: 7,
+            paddingVertical: 2,
+            overflow: 'hidden',
+          }}
+        >
+          {env}
+        </Text>
       )}
     </View>
   )

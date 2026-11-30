@@ -50,7 +50,8 @@ export function noteToMarkdown(note: Note): string {
 }
 
 const str = (v: unknown) => (v == null ? undefined : String(v))
-const num = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? v : Number(v) || fallback)
+const num = (v: unknown, fallback: number) =>
+  typeof v === 'number' && Number.isFinite(v) ? v : Number(v) || fallback
 
 /** Whether a file starts with a frontmatter block (grail's notes always do; plain markdown from elsewhere may not). */
 export const hasFrontmatter = (raw: string) => /^﻿?---[ \t]*\r?\n/.test(raw)
@@ -61,7 +62,8 @@ export const hasFrontmatter = (raw: string) => /^﻿?---[ \t]*\r?\n/.test(raw)
  */
 export function markdownToNote(filename: string, raw: string, fileTime?: number): Note {
   const { data, body } = parseFrontmatter(raw)
-  const type: NoteType = data.type === 'drawing' || data.type === 'media' || data.type === 'snapshot' ? data.type : 'text'
+  const type: NoteType =
+    data.type === 'drawing' || data.type === 'media' || data.type === 'snapshot' ? data.type : 'text'
   const when = fileTime && fileTime > 0 ? fileTime : Date.now()
   const plain = !hasFrontmatter(raw)
   const name = filename.replace(/\.md$/, '')
@@ -94,8 +96,15 @@ export function noteKind(note: Note): NoteKind {
 }
 
 export function looseTitle(note: Note): string {
-  const first = note.body.split('\n').map((s) => s.trim()).find(Boolean) ?? ''
-  const t = first.replace(/^#+\s*/, '').trim().slice(0, 60)
+  const first =
+    note.body
+      .split('\n')
+      .map((s) => s.trim())
+      .find(Boolean) ?? ''
+  const t = first
+    .replace(/^#+\s*/, '')
+    .trim()
+    .slice(0, 60)
   return !t || DATETIME_TITLE.test(t) ? 'Untitled' : t
 }
 
@@ -110,12 +119,19 @@ const DELETED_IN_TEXT = /(^|\s)#deleted(?![\wͰ-Ͽἀ-῿])/gi
 export function markDeleted(note: Note): Note {
   if (isDeleted(note)) return note
   const body = note.body.trimEnd()
-  return { ...note, body: body ? `${body}\n\n#${DELETED_TAG}` : `#${DELETED_TAG}`, tags: [...note.tags, DELETED_TAG] }
+  return {
+    ...note,
+    body: body ? `${body}\n\n#${DELETED_TAG}` : `#${DELETED_TAG}`,
+    tags: [...note.tags, DELETED_TAG],
+  }
 }
 
 /** The note out of #deleted again. */
 export function restoreNote(note: Note): Note {
-  const body = note.body.replace(DELETED_IN_TEXT, '$1').replace(/\n{3,}/g, '\n\n').trim()
+  const body = note.body
+    .replace(DELETED_IN_TEXT, '$1')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
   return { ...note, body, tags: note.tags.filter((t) => t !== DELETED_TAG) }
 }
 
@@ -134,11 +150,18 @@ export function collectCategories(notes: Note[]): { name: string; count: number 
     if (defined) names.add(defined)
     n.tags.forEach((t) => names.add(t))
   }
-  return [...names]
-    .map((name) => ({ name, count: notes.filter((n) => inCategory(n, name)).length }))
-    .filter((t) => t.count > 0)
-    // #deleted always comes last, after the tags in use
-    .sort((a, b) => Number(a.name === DELETED_TAG) - Number(b.name === DELETED_TAG) || b.count - a.count || a.name.localeCompare(b.name))
+  return (
+    [...names]
+      .map((name) => ({ name, count: notes.filter((n) => inCategory(n, name)).length }))
+      .filter((t) => t.count > 0)
+      // #deleted always comes last, after the tags in use
+      .sort(
+        (a, b) =>
+          Number(a.name === DELETED_TAG) - Number(b.name === DELETED_TAG) ||
+          b.count - a.count ||
+          a.name.localeCompare(b.name),
+      )
+  )
 }
 
 export function extractHashtags(text: string): string[] {
@@ -147,10 +170,16 @@ export function extractHashtags(text: string): string[] {
 
 // First meaningful line of a body, without markdown punctuation or #tags.
 export function excerpt(body: string, max = 140): string {
-  const line = body
-    .split('\n')
-    .map((l) => l.replace(/(^|\s)#[\wͰ-Ͽἀ-῿]+/g, '').replace(/^[#>*\-\d.\s]+/, '').trim())
-    .find(Boolean) ?? ''
+  const line =
+    body
+      .split('\n')
+      .map((l) =>
+        l
+          .replace(/(^|\s)#[\wͰ-Ͽἀ-῿]+/g, '')
+          .replace(/^[#>*\-\d.\s]+/, '')
+          .trim(),
+      )
+      .find(Boolean) ?? ''
   return line.length > max ? `${line.slice(0, max)}…` : line
 }
 
@@ -171,7 +200,10 @@ export function notebookMarkdown(title: string, notes: Note[]): string {
   for (const n of notes) {
     const d = new Date(n.created)
     const day = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-    if (day !== lastDay) { out.push(`*${day}*`, ''); lastDay = day }
+    if (day !== lastDay) {
+      out.push(`*${day}*`, '')
+      lastDay = day
+    }
     const pic = n.drawingPath ?? n.mediaPath
     if (pic) out.push(`![](${pic})`, '')
     if (n.body.trim()) out.push(n.body.trim(), '')

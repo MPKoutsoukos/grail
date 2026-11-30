@@ -11,13 +11,20 @@ import { isHomeFile, type FileStore } from '@grail/core'
 
 export type HomeFolder = { kind: 'app' } | { kind: 'folder'; uri: string }
 
-interface DeviceConfig { folder?: HomeFolder; welcomed?: boolean }
+interface DeviceConfig {
+  folder?: HomeFolder
+  welcomed?: boolean
+}
 
 const CONFIG = new File(Paths.document, 'grail-config.json')
 const appDir = () => new Directory(Paths.document, 'grail-folder')
 
 function readConfig(): DeviceConfig {
-  try { return CONFIG.exists ? (JSON.parse(CONFIG.textSync()) as DeviceConfig) : {} } catch { return {} }
+  try {
+    return CONFIG.exists ? (JSON.parse(CONFIG.textSync()) as DeviceConfig) : {}
+  } catch {
+    return {}
+  }
 }
 function writeConfig(patch: Partial<DeviceConfig>) {
   const next = { ...readConfig(), ...patch }
@@ -34,10 +41,15 @@ export function loadFolder(): { folder: HomeFolder; firstRun: boolean } {
   if (cfg.folder) return { folder: cfg.folder, firstRun: !cfg.welcomed }
   const dir = appDir()
   const hadNotes = dir.exists && dir.list().some((e) => e instanceof File && e.name.endsWith('.md'))
-  if (hadNotes) { writeConfig({ folder: { kind: 'app' }, welcomed: true }); return { folder: { kind: 'app' }, firstRun: false } }
+  if (hadNotes) {
+    writeConfig({ folder: { kind: 'app' }, welcomed: true })
+    return { folder: { kind: 'app' }, firstRun: false }
+  }
   return { folder: { kind: 'app' }, firstRun: true }
 }
-export function saveFolder(folder: HomeFolder) { writeConfig({ folder, welcomed: true }) }
+export function saveFolder(folder: HomeFolder) {
+  writeConfig({ folder, welcomed: true })
+}
 
 /** Android's folder picker. Resolves to null if the person backs out. */
 export async function pickFolder(): Promise<HomeFolder | null> {
@@ -51,14 +63,21 @@ export async function pickFolder(): Promise<HomeFolder | null> {
 
 /** Where the notes are, in words: "grail's own folder", or "Documents/grail (phone storage)". */
 export function folderLabel(folder: HomeFolder): { title: string; detail: string } {
-  if (folder.kind === 'app') return { title: 'grail’s own folder', detail: 'Inside the app on this phone. Uninstalling grail deletes it.' }
+  if (folder.kind === 'app')
+    return {
+      title: 'grail’s own folder',
+      detail: 'Inside the app on this phone. Uninstalling grail deletes it.',
+    }
   try {
     const u = folder.uri.replace(/\/$/, '')
     const tree = decodeURIComponent(u.slice(u.indexOf('/tree/') + 6).split('/')[0])
     const [vol, ...rest] = tree.split(':')
     const path = rest.join(':')
     if (u.includes('com.android.externalstorage.documents')) {
-      return { title: path || (vol === 'primary' ? 'Phone storage' : 'SD card'), detail: vol === 'primary' ? 'In this phone’s storage' : 'On the SD card' }
+      return {
+        title: path || (vol === 'primary' ? 'Phone storage' : 'SD card'),
+        detail: vol === 'primary' ? 'In this phone’s storage' : 'On the SD card',
+      }
     }
     return { title: path || tree, detail: 'A folder you chose' }
   } catch {
@@ -93,14 +112,36 @@ function appBacking(): Backing {
   return {
     uriOf: (name) => file(name).uri,
     file: (name) => file(name),
-    async list() { return dir.list().filter((e): e is File => e instanceof File).map((f) => f.name) },
-    async read(name) { return file(name).bytes() },
-    async write(name, data) { await writeSwap(dir, name, data) },
-    async remove(name) { const f = file(name); if (f.exists) f.delete() },
-    async readText(name) { return file(name).text() },
-    async writeText(name, data) { await writeSwap(dir, name, data) },
-    async stat(name) { const f = file(name); return f.exists ? { size: f.size, mtime: f.lastModified ?? 0 } : null },
-    async hash(name) { const f = file(name); return f.exists ? (await f.digest('SHA-256')).toLowerCase() : null },
+    async list() {
+      return dir
+        .list()
+        .filter((e): e is File => e instanceof File)
+        .map((f) => f.name)
+    },
+    async read(name) {
+      return file(name).bytes()
+    },
+    async write(name, data) {
+      await writeSwap(dir, name, data)
+    },
+    async remove(name) {
+      const f = file(name)
+      if (f.exists) f.delete()
+    },
+    async readText(name) {
+      return file(name).text()
+    },
+    async writeText(name, data) {
+      await writeSwap(dir, name, data)
+    },
+    async stat(name) {
+      const f = file(name)
+      return f.exists ? { size: f.size, mtime: f.lastModified ?? 0 } : null
+    },
+    async hash(name) {
+      const f = file(name)
+      return f.exists ? (await f.digest('SHA-256')).toLowerCase() : null
+    },
   }
 }
 
@@ -138,7 +179,11 @@ function folderBacking(uri: string): Backing {
     if (f) {
       await f.write(data as Uint8Array)
       // Some providers don't cut a file short when rewriting it: then start the file afresh.
-      if (f.size > size) { f.delete(); f = create(name); await f.write(data as Uint8Array) }
+      if (f.size > size) {
+        f.delete()
+        f = create(name)
+        await f.write(data as Uint8Array)
+      }
     } else {
       f = create(name)
       await f.write(data as Uint8Array)
@@ -148,21 +193,41 @@ function folderBacking(uri: string): Backing {
   return {
     uriOf: (name) => get(name)?.uri ?? '',
     file: get,
-    async list() { refresh(); return [...index.keys()] },
+    async list() {
+      refresh()
+      return [...index.keys()]
+    },
     async read(name) {
       const f = get(name)
       if (!f) throw new Error(`not found: ${name}`)
       return f.bytes()
     },
-    async write(name, data) { await put(name, data) },
-    async remove(name) { const f = get(name); if (f) { try { f.delete() } catch { /* gone */ } index.delete(name) } },
+    async write(name, data) {
+      await put(name, data)
+    },
+    async remove(name) {
+      const f = get(name)
+      if (f) {
+        try {
+          f.delete()
+        } catch {
+          /* gone */
+        }
+        index.delete(name)
+      }
+    },
     async readText(name) {
       const f = get(name)
       if (!f) throw new Error(`not found: ${name}`)
       return f.text()
     },
-    async writeText(name, data) { await put(name, data) },
-    async stat(name) { const f = get(name); return f ? { size: f.size, mtime: f.lastModified ?? 0 } : null },
+    async writeText(name, data) {
+      await put(name, data)
+    },
+    async stat(name) {
+      const f = get(name)
+      return f ? { size: f.size, mtime: f.lastModified ?? 0 } : null
+    },
   }
 }
 
@@ -182,7 +247,9 @@ export async function countNotes(store: FileStore): Promise<{ notes: number; pla
     try {
       const head = store.readText ? (await store.readText(n)).slice(0, 8) : ''
       if (!/^﻿?---/.test(head)) plain++
-    } catch { /* unreadable: not counted as plain */ }
+    } catch {
+      /* unreadable: not counted as plain */
+    }
   }
   return { notes: names.length, plain }
 }
@@ -213,7 +280,11 @@ export async function openInViewer(name: string, mime: string): Promise<boolean>
     const { startActivityAsync } = await import('expo-intent-launcher')
     const f = current?.file(name)
     if (!f) return false
-    await startActivityAsync('android.intent.action.VIEW', { data: f.contentUri, type: mime, flags: 1 /* FLAG_GRANT_READ_URI_PERMISSION */ })
+    await startActivityAsync('android.intent.action.VIEW', {
+      data: f.contentUri,
+      type: mime,
+      flags: 1 /* FLAG_GRANT_READ_URI_PERMISSION */,
+    })
     return true
   } catch {
     return false
