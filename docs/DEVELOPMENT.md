@@ -58,4 +58,4 @@ Local release builds read `GRAIL_RELEASE_STORE_FILE`, `GRAIL_RELEASE_STORE_PASSW
 and `GRAIL_RELEASE_KEY_PASSWORD` from `~/.gradle/gradle.properties`. On Windows,
 `apps/mobile/scripts/build-apk.ps1 [-Install] [-Bundle] [-Arch x86_64]` runs the whole build.
 
-Publishing to Google Play is described in [PUBLISHING.md](../PUBLISHING.md).
+Publishing to Google Play is described in [PUBLISHING.md](PUBLISHING.md).

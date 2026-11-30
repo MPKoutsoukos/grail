@@ -7,10 +7,10 @@ The idea is to write in short fragments and read them back as one continuous tex
 together in order, and every `#tag` gets a read of its own.
 
 <p>
-  <img src="store/screenshots/1-browse.png" width="200" alt="Browse">
-  <img src="store/screenshots/2-read.png" width="200" alt="Read">
-  <img src="store/screenshots/3-tags.png" width="200" alt="Tags">
-  <img src="store/screenshots/4-draw.png" width="200" alt="Drawing">
+  <img src="docs/store/screenshots/1-browse.png" width="200" alt="Browse">
+  <img src="docs/store/screenshots/2-read.png" width="200" alt="Read">
+  <img src="docs/store/screenshots/3-tags.png" width="200" alt="Tags">
+  <img src="docs/store/screenshots/4-draw.png" width="200" alt="Drawing">
 </p>
 
 ## Download
@@ -55,8 +55,8 @@ note format, branches, CI pipeline and signing.
 ```
 apps/mobile/      Android app (Expo / React Native)
 packages/core/    note format, tags, themes and drawings; shared with grail-desktop
-docs/             development notes
-store/, fastlane/ store texts and screenshots
+docs/             development and publishing notes, store listing
+fastlane/         store texts and screenshots (fastlane layout)
 ```
 
 ## License
