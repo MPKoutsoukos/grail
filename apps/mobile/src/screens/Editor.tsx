@@ -12,8 +12,8 @@ import {
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { categoryName, noteKind, type Note } from '@grail/core'
-import { Header, IconButton, Press, s } from '../ui'
-import { alpha, F, useTheme } from '../theme'
+import { Header, IconButton, Press, styles } from '../ui'
+import { alpha, fonts, useTheme } from '../theme'
 import { Icon } from '../icons'
 import { Markdown } from '../markdown'
 import { fileUri, openInViewer } from '../store'
@@ -47,7 +47,7 @@ export function EditorScreen({
   onClose: () => void
   onAttach: (n: Note) => void
 }) {
-  const { c, read } = useTheme()
+  const { colors, bodyFont } = useTheme()
   const insets = useSafeAreaInsets()
   const [title, setTitle] = useState(note.title)
   const [body, setBody] = useState(note.body)
@@ -162,33 +162,33 @@ export function EditorScreen({
 
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: c.ink }}
+      style={{ flex: 1, backgroundColor: colors.ink }}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <Header
         onBack={onClose}
         title={
-          <Text style={{ fontFamily: F.sans, fontSize: 12.5, color: c.paperDimmer }}>
+          <Text style={{ fontFamily: fonts.sans, fontSize: 12.5, color: colors.paperDimmer }}>
             {status} · {words} {words === 1 ? 'word' : 'words'}
           </Text>
         }
         right={
           <>
             <IconButton onPress={() => setPreview((p) => !p)} label={preview ? 'Edit' : 'Preview'}>
-              {preview ? <Icon.pen color={c.accentLight} /> : <Icon.eye color={c.paperDim} />}
+              {preview ? <Icon.pen color={colors.accentLight} /> : <Icon.eye color={colors.paperDim} />}
             </IconButton>
             <IconButton onPress={() => onDelete(note.id)} label="Delete">
-              <Icon.trash color={c.paperDim} />
+              <Icon.trash color={colors.paperDim} />
             </IconButton>
             <Press
               onPress={saveAndClose}
               haptic
               accessibilityLabel="Save and close"
               style={[
-                s.row,
+                styles.row,
                 {
                   gap: 6,
-                  backgroundColor: c.accent,
+                  backgroundColor: colors.accent,
                   borderRadius: 14,
                   height: 38,
                   paddingHorizontal: 14,
@@ -197,8 +197,8 @@ export function EditorScreen({
                 },
               ]}
             >
-              <Icon.check color={c.onAccent} size={18} strokeWidth={2.25} />
-              <Text style={{ fontFamily: F.sansSemi, fontSize: 14.5, color: c.onAccent }}>Save</Text>
+              <Icon.check color={colors.onAccent} size={18} strokeWidth={2.25} />
+              <Text style={{ fontFamily: fonts.sansSemi, fontSize: 14.5, color: colors.onAccent }}>Save</Text>
             </Press>
           </>
         }
@@ -209,7 +209,13 @@ export function EditorScreen({
       >
         {/(^|\s)#deleted\b/i.test(body) && (
           <Text
-            style={{ fontFamily: F.sans, fontSize: 13, lineHeight: 19, color: c.paperDimmer, marginTop: 8 }}
+            style={{
+              fontFamily: fonts.sans,
+              fontSize: 13,
+              lineHeight: 19,
+              color: colors.paperDimmer,
+              marginTop: 8,
+            }}
           >
             In #deleted, hidden everywhere. Take #deleted out of the text to bring it back; the bin icon
             deletes it for good.
@@ -220,17 +226,17 @@ export function EditorScreen({
           value={title}
           onChangeText={setTitle}
           placeholder="Untitled"
-          placeholderTextColor={c.paperDimmer}
-          selectionColor={alpha(c.accentLight, 0.5)}
-          style={{ fontFamily: F.serif, fontSize: 28, color: c.paper, paddingVertical: 4 }}
+          placeholderTextColor={colors.paperDimmer}
+          selectionColor={alpha(colors.accentLight, 0.5)}
+          style={{ fontFamily: fonts.serif, fontSize: 28, color: colors.paper, paddingVertical: 4 }}
         />
         <View
           style={[
-            s.row,
+            styles.row,
             {
               alignSelf: 'flex-start',
               gap: 6,
-              backgroundColor: c.inkSurface,
+              backgroundColor: colors.inkSurface,
               borderRadius: 999,
               paddingHorizontal: 10,
               paddingVertical: 5,
@@ -240,13 +246,13 @@ export function EditorScreen({
           ]}
         >
           {kind === 'category' ? (
-            <Icon.hash size={13} color={c.accentLight} />
+            <Icon.hash size={13} color={colors.accentLight} />
           ) : kind === 'timeline' ? (
-            <Icon.read size={13} color={c.accentLight} />
+            <Icon.read size={13} color={colors.accentLight} />
           ) : (
-            <Icon.pen size={13} color={c.accentLight} />
+            <Icon.pen size={13} color={colors.accentLight} />
           )}
-          <Text style={{ fontFamily: F.sans, fontSize: 12, color: c.paperDimmer }}>{badge}</Text>
+          <Text style={{ fontFamily: fonts.sans, fontSize: 12, color: colors.paperDimmer }}>{badge}</Text>
         </View>
 
         {note.type === 'snapshot' && note.mediaPath?.endsWith('.pdf') && (
@@ -260,18 +266,26 @@ export function EditorScreen({
             }}
             scale={0.98}
             style={[
-              s.row,
-              { gap: 14, backgroundColor: c.inkSurface, borderRadius: 18, padding: 16, marginBottom: 18 },
+              styles.row,
+              {
+                gap: 14,
+                backgroundColor: colors.inkSurface,
+                borderRadius: 18,
+                padding: 16,
+                marginBottom: 18,
+              },
             ]}
           >
-            <Icon.doc color={c.accentLight} size={28} />
+            <Icon.doc color={colors.accentLight} size={28} />
             <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: F.sansMedium, fontSize: 15.5, color: c.paper }}>PDF snapshot</Text>
-              <Text style={{ fontFamily: F.sans, fontSize: 12.5, color: c.paperDimmer }}>
+              <Text style={{ fontFamily: fonts.sansMedium, fontSize: 15.5, color: colors.paper }}>
+                PDF snapshot
+              </Text>
+              <Text style={{ fontFamily: fonts.sans, fontSize: 12.5, color: colors.paperDimmer }}>
                 Tap to open in your PDF viewer
               </Text>
             </View>
-            <Icon.chevronRight color={c.paperDimmer} size={18} />
+            <Icon.chevronRight color={colors.paperDimmer} size={18} />
           </Press>
         )}
         {note.type === 'media' && (
@@ -279,7 +293,12 @@ export function EditorScreen({
             {note.mediaPath ? (
               <Image
                 source={{ uri: fileUri(note.mediaPath) }}
-                style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 18, backgroundColor: c.inkSurface }}
+                style={{
+                  width: '100%',
+                  aspectRatio: 4 / 3,
+                  borderRadius: 18,
+                  backgroundColor: colors.inkSurface,
+                }}
                 resizeMode="contain"
               />
             ) : (
@@ -289,14 +308,14 @@ export function EditorScreen({
                   borderRadius: 18,
                   borderWidth: 1,
                   borderStyle: 'dashed',
-                  borderColor: c.inkSurface2,
+                  borderColor: colors.inkSurface2,
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: 8,
                 }}
               >
-                <Icon.imagePlus color={c.paperDimmer} size={28} />
-                <Text style={{ fontFamily: F.sans, color: c.paperDimmer }}>Choose an image</Text>
+                <Icon.imagePlus color={colors.paperDimmer} size={28} />
+                <Text style={{ fontFamily: fonts.sans, color: colors.paperDimmer }}>Choose an image</Text>
               </View>
             )}
           </Press>
@@ -306,7 +325,7 @@ export function EditorScreen({
           body ? (
             <Markdown text={body} size={19} />
           ) : (
-            <Text style={{ fontFamily: F.serifItalic, color: c.paperDimmer, fontSize: 18 }}>
+            <Text style={{ fontFamily: fonts.serifItalic, color: colors.paperDimmer, fontSize: 18 }}>
               Nothing written yet.
             </Text>
           )
@@ -332,8 +351,12 @@ export function EditorScreen({
                   <RevealImage name={seg.src} visible />
                 )}
                 <View style={{ position: 'absolute', top: 16, right: 8 }}>
-                  <IconButton onPress={() => removeSeg(i)} label="Remove picture" tint={alpha(c.ink, 0.7)}>
-                    <Icon.close color={c.paper} size={18} />
+                  <IconButton
+                    onPress={() => removeSeg(i)}
+                    label="Remove picture"
+                    tint={alpha(colors.ink, 0.7)}
+                  >
+                    <Icon.close color={colors.paper} size={18} />
                   </IconButton>
                 </View>
               </View>
@@ -351,14 +374,14 @@ export function EditorScreen({
                   if (forced) setForced(undefined)
                 }}
                 placeholder={i === 0 ? 'Begin anywhere…' : ''}
-                placeholderTextColor={c.paperDimmer}
-                selectionColor={alpha(c.accentLight, 0.5)}
+                placeholderTextColor={colors.paperDimmer}
+                selectionColor={alpha(colors.accentLight, 0.5)}
                 textAlignVertical="top"
                 style={{
-                  fontFamily: read,
+                  fontFamily: bodyFont,
                   fontSize: 19,
                   lineHeight: 31,
-                  color: c.paper,
+                  color: colors.paper,
                   minHeight: segs.length === 1 ? 320 : 48,
                 }}
               />
@@ -377,11 +400,11 @@ export function EditorScreen({
       {!preview && (
         <View
           style={[
-            s.row,
+            styles.row,
             {
               borderTopWidth: 1,
-              borderTopColor: c.inkSurface2,
-              backgroundColor: c.ink,
+              borderTopColor: colors.inkSurface2,
+              backgroundColor: colors.ink,
               paddingHorizontal: 8,
               paddingTop: 4,
               paddingBottom: Math.max(insets.bottom, 4),
@@ -390,7 +413,7 @@ export function EditorScreen({
         >
           {TOOLS.map(({ I, t }) => (
             <IconButton key={t} label={t} onPress={() => apply(t)}>
-              <I color={c.paperDim} size={20} />
+              <I color={colors.paperDim} size={20} />
             </IconButton>
           ))}
         </View>

@@ -4,8 +4,8 @@
 import { useState } from 'react'
 import { Alert, ScrollView, Text, TextInput, View } from 'react-native'
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated'
-import { Press, s } from '../ui'
-import { alpha, F, useTheme } from '../theme'
+import { Press, styles } from '../ui'
+import { alpha, fonts, useTheme } from '../theme'
 import { Icon } from '../icons'
 import { EASE_IN, EASE_OUT } from '../motion'
 
@@ -28,7 +28,7 @@ export function TableEditor({
   onRemove: () => void
   autoFocus?: boolean
 }) {
-  const { c, read } = useTheme()
+  const { colors, bodyFont } = useTheme()
   const cols = rows[0]?.length ?? 0
   // Stable identities for rows and columns, so the right one animates in or out.
   const [rowKeys, setRowKeys] = useState(() => rows.map(key))
@@ -87,19 +87,19 @@ export function TableEditor({
       disabled={disabled}
       scale={0.96}
       style={[
-        s.row,
+        styles.row,
         {
           gap: 4,
           paddingHorizontal: 10,
           height: 32,
           borderRadius: 10,
-          backgroundColor: c.inkSurface,
+          backgroundColor: colors.inkSurface,
           opacity: disabled ? 0.35 : 1,
         },
       ]}
     >
       {icon}
-      <Text style={{ fontFamily: F.sansMedium, fontSize: 12.5, color: c.paperDim }}>{label}</Text>
+      <Text style={{ fontFamily: fonts.sansMedium, fontSize: 12.5, color: colors.paperDim }}>{label}</Text>
     </Press>
   )
 
@@ -108,7 +108,7 @@ export function TableEditor({
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         <Animated.View
           layout={glide}
-          style={{ borderRadius: 12, borderWidth: 1, borderColor: c.inkSurface2, overflow: 'hidden' }}
+          style={{ borderRadius: 12, borderWidth: 1, borderColor: colors.inkSurface2, overflow: 'hidden' }}
         >
           {rows.map((row, r) => (
             <Animated.View
@@ -118,9 +118,9 @@ export function TableEditor({
               layout={glide}
               style={{
                 flexDirection: 'row',
-                backgroundColor: r === 0 ? c.inkSurface : 'transparent',
+                backgroundColor: r === 0 ? colors.inkSurface : 'transparent',
                 borderTopWidth: r ? 1 : 0,
-                borderTopColor: c.inkSurface2,
+                borderTopColor: colors.inkSurface2,
               }}
             >
               {row.map((cell, ci) => {
@@ -134,8 +134,8 @@ export function TableEditor({
                     style={{
                       width: 132,
                       borderLeftWidth: ci ? 1 : 0,
-                      borderLeftColor: c.inkSurface2,
-                      backgroundColor: on ? alpha(c.accent, 0.1) : 'transparent',
+                      borderLeftColor: colors.inkSurface2,
+                      backgroundColor: on ? alpha(colors.accent, 0.1) : 'transparent',
                     }}
                   >
                     <TextInput
@@ -144,14 +144,14 @@ export function TableEditor({
                       onFocus={() => setFocus({ r, c: ci })}
                       autoFocus={autoFocus && r === 0 && ci === 0}
                       placeholder={r === 0 ? `Heading ${ci + 1}` : ''}
-                      placeholderTextColor={alpha(c.paperDimmer, 0.7)}
-                      selectionColor={alpha(c.accentLight, 0.5)}
+                      placeholderTextColor={alpha(colors.paperDimmer, 0.7)}
+                      selectionColor={alpha(colors.accentLight, 0.5)}
                       multiline
                       style={{
-                        fontFamily: r === 0 ? F.serifMedium : read,
+                        fontFamily: r === 0 ? fonts.serifMedium : bodyFont,
                         fontSize: 16,
                         lineHeight: 22,
-                        color: c.paper,
+                        color: colors.paper,
                         paddingHorizontal: 10,
                         paddingVertical: 8,
                         minHeight: 40,
@@ -164,13 +164,13 @@ export function TableEditor({
           ))}
         </Animated.View>
       </ScrollView>
-      <Animated.View layout={glide} style={[s.row, { gap: 6, marginTop: 8, flexWrap: 'wrap' }]}>
-        <Chip label="row" icon={<Icon.plus size={14} color={c.accentLight} />} onPress={addRow} />
-        <Chip label="column" icon={<Icon.plus size={14} color={c.accentLight} />} onPress={addCol} />
+      <Animated.View layout={glide} style={[styles.row, { gap: 6, marginTop: 8, flexWrap: 'wrap' }]}>
+        <Chip label="row" icon={<Icon.plus size={14} color={colors.accentLight} />} onPress={addRow} />
+        <Chip label="column" icon={<Icon.plus size={14} color={colors.accentLight} />} onPress={addCol} />
         {focus && focus.r > 0 && (
           <Chip
             label="row"
-            icon={<Icon.minus size={14} color={c.paperDim} />}
+            icon={<Icon.minus size={14} color={colors.paperDim} />}
             onPress={() => delRow(focus.r)}
             disabled={rows.length <= 2}
           />
@@ -178,13 +178,13 @@ export function TableEditor({
         {focus && (
           <Chip
             label="column"
-            icon={<Icon.minus size={14} color={c.paperDim} />}
+            icon={<Icon.minus size={14} color={colors.paperDim} />}
             onPress={() => delCol(focus.c)}
             disabled={cols <= 1}
           />
         )}
         <View style={{ flex: 1 }} />
-        <Chip label="remove" icon={<Icon.trash size={14} color={c.paperDim} />} onPress={remove} />
+        <Chip label="remove" icon={<Icon.trash size={14} color={colors.paperDim} />} onPress={remove} />
       </Animated.View>
     </Animated.View>
   )

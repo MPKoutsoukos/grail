@@ -12,8 +12,8 @@ import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanim
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import { excerpt, type Note } from '@grail/core'
-import { Empty, Header, IconButton, Press, Row, s } from '../ui'
-import { alpha, F, useTheme } from '../theme'
+import { Empty, Header, IconButton, Press, Row, styles } from '../ui'
+import { alpha, fonts, useTheme } from '../theme'
 import { Icon } from '../icons'
 import { Markdown } from '../markdown'
 import { ImageViewer, RevealImage, prefetchAspects, type Opened } from '../images'
@@ -62,7 +62,7 @@ export function ReadScreen({
   onPlace: (id: string, index: number) => void
   onExport: (kind: 'md' | 'pdf') => void
 }) {
-  const { c } = useTheme()
+  const { colors } = useTheme()
   const insets = useSafeAreaInsets()
   const [menu, setMenu] = useState<Note | null>(null)
   const [exporting, setExporting] = useState(false)
@@ -144,14 +144,16 @@ export function ReadScreen({
             borderRadius: 12,
             borderWidth: 1,
             borderStyle: 'dashed',
-            borderColor: alpha(c.accentLight, pressed ? 0.9 : 0.5),
-            backgroundColor: alpha(c.accent, pressed ? 0.18 : 0.08),
+            borderColor: alpha(colors.accentLight, pressed ? 0.9 : 0.5),
+            backgroundColor: alpha(colors.accent, pressed ? 0.18 : 0.08),
             alignItems: 'center',
             justifyContent: 'center',
           },
         ]}
       >
-        <Text style={{ fontFamily: F.sansMedium, fontSize: 12.5, color: c.accentLight }}>place here</Text>
+        <Text style={{ fontFamily: fonts.sansMedium, fontSize: 12.5, color: colors.accentLight }}>
+          place here
+        </Text>
       </Pressable>
     </Animated.View>
   )
@@ -168,11 +170,11 @@ export function ReadScreen({
           {newDay && (
             <Text
               style={{
-                fontFamily: F.mono,
+                fontFamily: fonts.mono,
                 fontSize: 11,
                 letterSpacing: 1.2,
                 textTransform: 'uppercase',
-                color: alpha(c.accentLight, 0.85),
+                color: alpha(colors.accentLight, 0.85),
                 marginTop: index === 0 ? 4 : 18,
                 marginBottom: 8,
                 marginLeft: -10,
@@ -190,7 +192,7 @@ export function ReadScreen({
               delayLongPress={380}
               style={({ pressed }) => [
                 card
-                  ? { backgroundColor: c.inkSurface, borderRadius: 20, padding: 18 }
+                  ? { backgroundColor: colors.inkSurface, borderRadius: 20, padding: 18 }
                   : { paddingVertical: 2 },
                 pressed ? { opacity: 0.88 } : null,
               ]}
@@ -203,14 +205,14 @@ export function ReadScreen({
         </Animated.View>
       )
     },
-    [data, template, detached, revealed, c],
+    [data, template, detached, revealed, colors],
   ) // eslint-disable-line react-hooks/exhaustive-deps
 
   const idx = menu ? notes.findIndex((n) => n.id === menu.id) : -1
   const closeMenu = () => setMenu(null)
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.ink }}>
+    <View style={{ flex: 1, backgroundColor: colors.ink }}>
       <Header
         title={notebook ? `#${notebook}` : 'Read'}
         sub={`${notes.length} ${notes.length === 1 ? 'fragment' : 'fragments'}${notebook ? ' · tag notebook' : ''}`}
@@ -219,7 +221,7 @@ export function ReadScreen({
           <>
             {notes.length > 0 && (
               <IconButton onPress={() => setExporting(true)} label="Save a snapshot">
-                <Icon.download color={c.paperDim} />
+                <Icon.download color={colors.paperDim} />
               </IconButton>
             )}
             {header}
@@ -231,11 +233,17 @@ export function ReadScreen({
         <View style={{ paddingHorizontal: 16, marginBottom: 8 }}>
           <View
             style={[
-              s.row,
-              { backgroundColor: c.inkSurface, borderRadius: 18, paddingLeft: 14, paddingRight: 4, gap: 8 },
+              styles.row,
+              {
+                backgroundColor: colors.inkSurface,
+                borderRadius: 18,
+                paddingLeft: 14,
+                paddingRight: 4,
+                gap: 8,
+              },
             ]}
           >
-            <Icon.hash color={notebook ? c.accentLight : c.paperDimmer} size={18} />
+            <Icon.hash color={notebook ? colors.accentLight : colors.paperDimmer} size={18} />
             <TextInput
               value={q}
               onChangeText={setQ}
@@ -246,16 +254,22 @@ export function ReadScreen({
                 choose(hit ? hit.name : null)
               }}
               placeholder="Notebook — type a #tag, or leave empty"
-              placeholderTextColor={c.paperDimmer}
+              placeholderTextColor={colors.paperDimmer}
               autoCapitalize="none"
               autoCorrect={false}
               returnKeyType="search"
-              selectionColor={alpha(c.accentLight, 0.5)}
-              style={{ flex: 1, fontFamily: F.mono, fontSize: 14, color: c.paper, paddingVertical: 11 }}
+              selectionColor={alpha(colors.accentLight, 0.5)}
+              style={{
+                flex: 1,
+                fontFamily: fonts.mono,
+                fontSize: 14,
+                color: colors.paper,
+                paddingVertical: 11,
+              }}
             />
             {q || notebook ? (
               <IconButton onPress={() => choose(null)} label="Back to your main notebook">
-                <Icon.close color={c.paperDimmer} size={16} />
+                <Icon.close color={colors.paperDimmer} size={16} />
               </IconButton>
             ) : null}
           </View>
@@ -272,7 +286,7 @@ export function ReadScreen({
                     key={t.name}
                     onPress={() => choose(t.name)}
                     style={{
-                      backgroundColor: notebook === t.name ? c.accent : c.inkSurface,
+                      backgroundColor: notebook === t.name ? colors.accent : colors.inkSurface,
                       borderRadius: 999,
                       paddingHorizontal: 12,
                       paddingVertical: 7,
@@ -280,9 +294,9 @@ export function ReadScreen({
                   >
                     <Text
                       style={{
-                        fontFamily: F.mono,
+                        fontFamily: fonts.mono,
                         fontSize: 12.5,
-                        color: notebook === t.name ? c.onAccent : c.paperDim,
+                        color: notebook === t.name ? colors.onAccent : colors.paperDim,
                       }}
                     >
                       #{t.name} <Text style={{ opacity: 0.6 }}>{t.count}</Text>
@@ -313,7 +327,7 @@ export function ReadScreen({
         ListFooterComponent={detached ? <Gap index={data.length} /> : undefined}
         ListEmptyComponent={
           <Empty
-            icon={<Icon.read color={c.accentLight} />}
+            icon={<Icon.read color={colors.accentLight} />}
             title={notebook ? `Nothing in #${notebook} yet` : 'Nothing to read yet'}
           >
             {notebook
@@ -333,7 +347,7 @@ export function ReadScreen({
             left: 14,
             right: 14,
             bottom: 16,
-            backgroundColor: c.inkSurface2,
+            backgroundColor: colors.inkSurface2,
             borderRadius: 18,
             padding: 14,
             flexDirection: 'row',
@@ -346,17 +360,17 @@ export function ReadScreen({
             shadowOffset: { width: 0, height: 6 },
           }}
         >
-          <Icon.chapters color={c.accentLight} size={20} />
+          <Icon.chapters color={colors.accentLight} size={20} />
           <View style={{ flex: 1 }}>
-            <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 16, color: c.paper }}>
+            <Text numberOfLines={1} style={{ fontFamily: fonts.serif, fontSize: 16, color: colors.paper }}>
               {excerpt(detached.body, 60) || detached.title}
             </Text>
-            <Text style={{ fontFamily: F.sans, fontSize: 12, color: c.paperDimmer }}>
+            <Text style={{ fontFamily: fonts.sans, fontSize: 12, color: colors.paperDimmer }}>
               Tap a “place here” gap to put it there
             </Text>
           </View>
           <IconButton onPress={() => setDetached(null)} label="Put it back where it was">
-            <Icon.close color={c.paperDim} size={18} />
+            <Icon.close color={colors.paperDim} size={18} />
           </IconButton>
         </Animated.View>
       )}
@@ -377,7 +391,7 @@ export function ReadScreen({
           <Animated.View
             entering={sheetIn}
             style={{
-              backgroundColor: c.inkSurface,
+              backgroundColor: colors.inkSurface,
               borderTopLeftRadius: 28,
               borderTopRightRadius: 28,
               paddingTop: 10,
@@ -390,12 +404,12 @@ export function ReadScreen({
                 width: 40,
                 height: 4,
                 borderRadius: 2,
-                backgroundColor: c.inkSurface2,
+                backgroundColor: colors.inkSurface2,
                 marginBottom: 8,
               }}
             />
             <Row
-              icon={<Icon.pen color={c.accentLight} />}
+              icon={<Icon.pen color={colors.accentLight} />}
               title="Edit"
               onPress={() => {
                 onEdit(menu!.id)
@@ -404,7 +418,7 @@ export function ReadScreen({
             />
             {idx > 0 && (
               <Row
-                icon={<Icon.chevronUp color={c.accentLight} />}
+                icon={<Icon.chevronUp color={colors.accentLight} />}
                 title="Move up"
                 onPress={() => {
                   onMove(menu!.id, -1)
@@ -414,7 +428,7 @@ export function ReadScreen({
             )}
             {idx >= 0 && idx < notes.length - 1 && (
               <Row
-                icon={<Icon.chevronDown color={c.accentLight} />}
+                icon={<Icon.chevronDown color={colors.accentLight} />}
                 title="Move down"
                 onPress={() => {
                   onMove(menu!.id, 1)
@@ -423,7 +437,7 @@ export function ReadScreen({
               />
             )}
             <Row
-              icon={<Icon.chapters color={c.accentLight} />}
+              icon={<Icon.chapters color={colors.accentLight} />}
               title="Move somewhere else"
               hint="Same as swiping right"
               onPress={() => {
@@ -459,7 +473,7 @@ export function ReadScreen({
           <Animated.View
             entering={sheetIn}
             style={{
-              backgroundColor: c.inkSurface,
+              backgroundColor: colors.inkSurface,
               borderTopLeftRadius: 28,
               borderTopRightRadius: 28,
               paddingTop: 10,
@@ -472,17 +486,17 @@ export function ReadScreen({
                 width: 40,
                 height: 4,
                 borderRadius: 2,
-                backgroundColor: c.inkSurface2,
+                backgroundColor: colors.inkSurface2,
                 marginBottom: 8,
               }}
             />
             <Text
               style={{
-                fontFamily: F.mono,
+                fontFamily: fonts.mono,
                 fontSize: 11,
                 letterSpacing: 1.6,
                 textTransform: 'uppercase',
-                color: c.paperDimmer,
+                color: colors.paperDimmer,
                 paddingHorizontal: 16,
                 paddingBottom: 4,
               }}
@@ -490,7 +504,7 @@ export function ReadScreen({
               Snapshot of {notebook ? `#${notebook}` : 'your notebook'}
             </Text>
             <Row
-              icon={<Icon.pen color={c.accentLight} />}
+              icon={<Icon.pen color={colors.accentLight} />}
               title="Save as a note (.md)"
               hint="The whole read as one markdown note, kept in your notes."
               onPress={() => {
@@ -499,7 +513,7 @@ export function ReadScreen({
               }}
             />
             <Row
-              icon={<Icon.download color={c.accentLight} />}
+              icon={<Icon.download color={colors.accentLight} />}
               title="Save as PDF"
               hint="A typeset copy kept in your notes; opens in your PDF viewer."
               onPress={() => {

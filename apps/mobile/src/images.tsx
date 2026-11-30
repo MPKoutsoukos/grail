@@ -87,7 +87,7 @@ export function RevealImage({
   onOpen?: (o: Opened) => void
   radius?: number
 }) {
-  const { c } = useTheme()
+  const { colors } = useTheme()
   const aspect = useAspect(name)
   const shown = useSharedValue(visible ? 1 : 0)
   const ref = useRef<HostInstance>(null)
@@ -107,7 +107,7 @@ export function RevealImage({
         width: '100%',
         aspectRatio: aspect,
         borderRadius: radius,
-        backgroundColor: c.inkSurface,
+        backgroundColor: colors.inkSurface,
         overflow: 'hidden',
         marginVertical: 8,
       }}

@@ -10,7 +10,7 @@ export const palette = (t: Theme = DEFAULT_THEME): Palette => ({
   onAccent: '#fffaf2',
 })
 
-export const F = {
+export const fonts = {
   serif: 'Newsreader_400Regular',
   serifItalic: 'Newsreader_400Regular_Italic',
   serifMedium: 'Newsreader_500Medium',
@@ -21,7 +21,8 @@ export const F = {
 }
 
 export type ReadingFont = 'serif' | 'sans' | 'mono'
-export const readFace = (f: ReadingFont) => (f === 'sans' ? F.sans : f === 'mono' ? F.mono : F.serif)
+export const readFace = (f: ReadingFont) =>
+  f === 'sans' ? fonts.sans : f === 'mono' ? fonts.mono : fonts.serif
 
 /** Colour with alpha, from a #rrggbb hex. */
 export function alpha(hex: string, a: number): string {
@@ -29,7 +30,7 @@ export function alpha(hex: string, a: number): string {
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`
 }
 
-const Ctx = createContext<{ c: Palette; read: string }>({ c: palette(), read: F.serif })
+const Ctx = createContext<{ colors: Palette; bodyFont: string }>({ colors: palette(), bodyFont: fonts.serif })
 export const useTheme = () => useContext(Ctx)
 export function ThemeProvider({
   theme,
@@ -40,5 +41,7 @@ export function ThemeProvider({
   reading: ReadingFont
   children: ReactNode
 }) {
-  return <Ctx.Provider value={{ c: palette(theme), read: readFace(reading) }}>{children}</Ctx.Provider>
+  return (
+    <Ctx.Provider value={{ colors: palette(theme), bodyFont: readFace(reading) }}>{children}</Ctx.Provider>
+  )
 }

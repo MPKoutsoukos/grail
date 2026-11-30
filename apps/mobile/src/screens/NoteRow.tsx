@@ -2,7 +2,7 @@ import { memo } from 'react'
 import { Image, Text, View } from 'react-native'
 import { categoryName, excerpt, noteKind, type Note } from '@grail/core'
 import { Press } from '../ui'
-import { alpha, F, useTheme } from '../theme'
+import { alpha, fonts, useTheme } from '../theme'
 import { Icon, NoteTypeIcon } from '../icons'
 import { fileUri } from '../store'
 
@@ -27,7 +27,7 @@ export const NoteRow = memo(function NoteRow({
   onOpen: (n: Note) => void
   outOfRead?: boolean
 }) {
-  const { c } = useTheme()
+  const { colors } = useTheme()
   const kind = noteKind(note)
   const heading = kind === 'timeline' ? excerpt(note.body, 80) || note.title : note.title || 'Untitled'
   const sub = kind === 'timeline' ? note.title : excerpt(note.body)
@@ -42,7 +42,7 @@ export const NoteRow = memo(function NoteRow({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 14,
-        backgroundColor: c.inkSurface,
+        backgroundColor: colors.inkSurface,
         borderRadius: 20,
         padding: 12,
         marginBottom: 8,
@@ -51,7 +51,7 @@ export const NoteRow = memo(function NoteRow({
       {pic ? (
         <Image
           source={{ uri: fileUri(pic) }}
-          style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: c.ink }}
+          style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: colors.ink }}
         />
       ) : (
         <View
@@ -59,25 +59,25 @@ export const NoteRow = memo(function NoteRow({
             width: 48,
             height: 48,
             borderRadius: 14,
-            backgroundColor: c.ink,
+            backgroundColor: colors.ink,
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
           {categoryName(note) ? (
-            <Icon.hash color={c.accentLight} size={20} />
+            <Icon.hash color={colors.accentLight} size={20} />
           ) : (
-            <NoteTypeIcon type={note.type} color={c.accentLight} />
+            <NoteTypeIcon type={note.type} color={colors.accentLight} />
           )}
         </View>
       )}
       <View style={{ flex: 1 }}>
-        <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 17.5, color: c.paper }}>
+        <Text numberOfLines={1} style={{ fontFamily: fonts.serif, fontSize: 17.5, color: colors.paper }}>
           {heading}
         </Text>
         <Text
           numberOfLines={1}
-          style={{ fontFamily: F.sans, fontSize: 12.5, color: c.paperDimmer, marginTop: 2 }}
+          style={{ fontFamily: fonts.sans, fontSize: 12.5, color: colors.paperDimmer, marginTop: 2 }}
         >
           {ago(note.updated)}
           {kind === 'category' ? ' · tag page' : kind === 'loose' ? ' · loose' : ''}
@@ -89,10 +89,10 @@ export const NoteRow = memo(function NoteRow({
               <Text
                 key={t}
                 style={{
-                  fontFamily: F.mono,
+                  fontFamily: fonts.mono,
                   fontSize: 11,
-                  color: alpha(c.accentLight, 0.9),
-                  backgroundColor: c.ink,
+                  color: alpha(colors.accentLight, 0.9),
+                  backgroundColor: colors.ink,
                   borderRadius: 999,
                   paddingHorizontal: 8,
                   paddingVertical: 2,
@@ -105,10 +105,10 @@ export const NoteRow = memo(function NoteRow({
             {outOfRead && (
               <Text
                 style={{
-                  fontFamily: F.sans,
+                  fontFamily: fonts.sans,
                   fontSize: 11,
-                  color: c.paperDimmer,
-                  backgroundColor: c.ink,
+                  color: colors.paperDimmer,
+                  backgroundColor: colors.ink,
                   borderRadius: 999,
                   paddingHorizontal: 8,
                   paddingVertical: 2,

@@ -29,9 +29,9 @@ import {
 } from '@grail/core'
 import { DataProvider, type Data } from './data'
 import { PreviewsProvider } from './linkpreview'
-import { ThemeProvider, alpha, palette, F, useTheme } from './theme'
+import { ThemeProvider, alpha, palette, fonts, useTheme } from './theme'
 import { Icon, NoteTypeIcon } from './icons'
-import { IconButton, Press, Row, s } from './ui'
+import { IconButton, Press, Row, styles } from './ui'
 import { screenIn, screenOut, sheetIn } from './motion'
 import { saveSnapshot, type SnapshotKind } from './snapshot'
 import { BrowseScreen } from './screens/Browse'
@@ -55,7 +55,7 @@ type Route =
   | { name: 'tagRead'; tag: string }
 
 export default function App() {
-  const [fonts] = useFonts({
+  const [fontsLoaded] = useFonts({
     Newsreader_400Regular,
     Newsreader_400Regular_Italic,
     Newsreader_500Medium,
@@ -66,7 +66,7 @@ export default function App() {
   })
 
   const screen = (data: Data) => {
-    if (!fonts) return <Splash />
+    if (!fontsLoaded) return <Splash />
     if (data.firstRun) return <WelcomeScreen data={data} />
     if (data.folderError) return <HomeScreen data={data} />
     if (data.loading) return <Splash />
@@ -98,9 +98,9 @@ export default function App() {
 const SPLASH = require('../assets/splash.png')
 
 function Splash() {
-  const c = palette()
+  const colors = palette()
   return (
-    <View style={{ flex: 1, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ flex: 1, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
       <Image source={SPLASH} style={{ width: 200, height: 200 }} />
     </View>
   )
@@ -108,7 +108,7 @@ function Splash() {
 
 /** The main app: three tabs, with other screens stacked on top of them. */
 function Shell({ data }: { data: Data }) {
-  const { c } = useTheme()
+  const { colors } = useTheme()
   const [tab, setTab] = useState<Tab>('browse')
   const [stack, setStack] = useState<Route[]>([])
   const [sheetOpen, setSheetOpen] = useState(false)
@@ -120,8 +120,8 @@ function Shell({ data }: { data: Data }) {
   const open = useCallback((note: Note) => push({ name: 'editor', id: note.id }), [push])
 
   useEffect(() => {
-    void SystemUI.setBackgroundColorAsync(c.ink)
-  }, [c.ink])
+    void SystemUI.setBackgroundColorAsync(colors.ink)
+  }, [colors.ink])
 
   // Android back button: close the sheet, then the top screen, then go back to Browse.
   useEffect(() => {
@@ -166,15 +166,15 @@ function Shell({ data }: { data: Data }) {
 
   const settingsButton = (
     <IconButton onPress={() => push({ name: 'settings' })} label="Settings">
-      <Icon.settings color={c.paperDim} />
+      <Icon.settings color={colors.paperDim} />
     </IconButton>
   )
 
   const overlay = top ? routeScreen(top, { data, push, pop, open, exportRead, allTags }) : null
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.ink }}>
-      <StatusBar style={c.light ? 'dark' : 'light'} />
+    <View style={{ flex: 1, backgroundColor: colors.ink }}>
+      <StatusBar style={colors.light ? 'dark' : 'light'} />
 
       <View style={{ flex: 1 }}>
         {tab === 'browse' && (
@@ -220,7 +220,7 @@ function Shell({ data }: { data: Data }) {
           key={stack.length}
           entering={screenIn}
           exiting={screenOut}
-          style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: c.ink }}
+          style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: colors.ink }}
         >
           {overlay}
         </Animated.View>
@@ -401,16 +401,16 @@ const TABS = [
 ] as const
 
 function TabBar({ tab, haptics, onChange }: { tab: Tab; haptics: boolean; onChange: (tab: Tab) => void }) {
-  const { c } = useTheme()
+  const { colors } = useTheme()
   const insets = useSafeAreaInsets()
   return (
     <View
       style={[
-        s.row,
+        styles.row,
         {
           borderTopWidth: 1,
-          borderTopColor: alpha(c.inkSurface2, 0.7),
-          backgroundColor: c.ink,
+          borderTopColor: alpha(colors.inkSurface2, 0.7),
+          backgroundColor: colors.ink,
           paddingBottom: insets.bottom,
           paddingTop: 6,
         },
@@ -418,7 +418,7 @@ function TabBar({ tab, haptics, onChange }: { tab: Tab; haptics: boolean; onChan
     >
       {TABS.map(({ key, label, Icon: TabIcon }) => {
         const active = tab === key
-        const color = active ? c.accentLight : c.paperDimmer
+        const color = active ? colors.accentLight : colors.paperDimmer
         return (
           <Pressable
             key={key}
@@ -435,12 +435,12 @@ function TabBar({ tab, haptics, onChange }: { tab: Tab; haptics: boolean; onChan
                 borderRadius: 16,
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: active ? alpha(c.accent, 0.16) : 'transparent',
+                backgroundColor: active ? alpha(colors.accent, 0.16) : 'transparent',
               }}
             >
               <TabIcon color={color} size={22} />
             </View>
-            <Text style={{ fontFamily: F.sansMedium, fontSize: 11.5, marginTop: 3, color }}>{label}</Text>
+            <Text style={{ fontFamily: fonts.sansMedium, fontSize: 11.5, marginTop: 3, color }}>{label}</Text>
           </Pressable>
         )
       })}
@@ -449,7 +449,7 @@ function TabBar({ tab, haptics, onChange }: { tab: Tab; haptics: boolean; onChan
 }
 
 function NewNoteButton({ onPress }: { onPress: () => void }) {
-  const { c } = useTheme()
+  const { colors } = useTheme()
   return (
     <Press
       onPress={onPress}
@@ -463,17 +463,17 @@ function NewNoteButton({ onPress }: { onPress: () => void }) {
         width: 64,
         height: 64,
         borderRadius: 22,
-        backgroundColor: c.accent,
+        backgroundColor: colors.accent,
         alignItems: 'center',
         justifyContent: 'center',
         elevation: 8,
-        shadowColor: c.accent,
+        shadowColor: colors.accent,
         shadowOpacity: 0.5,
         shadowRadius: 16,
         shadowOffset: { width: 0, height: 8 },
       }}
     >
-      <Icon.plus color={c.onAccent} size={28} strokeWidth={2} />
+      <Icon.plus color={colors.onAccent} size={28} strokeWidth={2} />
     </Press>
   )
 }
@@ -493,7 +493,7 @@ function NewNoteSheet({
   onClose: () => void
   onPick: (type: NoteType) => void
 }) {
-  const { c } = useTheme()
+  const { colors } = useTheme()
   const insets = useSafeAreaInsets()
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
@@ -505,7 +505,7 @@ function NewNoteSheet({
           <Animated.View
             entering={sheetIn}
             style={{
-              backgroundColor: c.inkSurface,
+              backgroundColor: colors.inkSurface,
               borderTopLeftRadius: 28,
               borderTopRightRadius: 28,
               paddingTop: 10,
@@ -518,14 +518,14 @@ function NewNoteSheet({
                 width: 40,
                 height: 4,
                 borderRadius: 2,
-                backgroundColor: c.inkSurface2,
+                backgroundColor: colors.inkSurface2,
                 marginBottom: 8,
               }}
             />
             {NOTE_TYPES.map(({ type, label, hint }) => (
               <Row
                 key={type}
-                icon={<NoteTypeIcon type={type} color={c.accentLight} size={22} />}
+                icon={<NoteTypeIcon type={type} color={colors.accentLight} size={22} />}
                 title={label}
                 hint={hint}
                 onPress={() => onPick(type)}

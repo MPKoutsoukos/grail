@@ -17,7 +17,7 @@ import Animated, { useAnimatedStyle, useSharedValue, FadeIn } from 'react-native
 import { pressDown, pressUp } from './motion'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
-import { alpha, F, useTheme } from './theme'
+import { alpha, fonts, useTheme } from './theme'
 import { Icon } from './icons'
 
 const APressable = Animated.createAnimatedComponent(Pressable)
@@ -70,15 +70,15 @@ export function IconButton({
   children: ReactNode
   tint?: string
 }) {
-  const { c } = useTheme()
+  const { colors } = useTheme()
   return (
     <Press
       onPress={onPress}
       accessibilityLabel={label}
       hitSlop={6}
       scale={0.9}
-      style={[s.iconBtn, tint ? { backgroundColor: tint } : null]}
-      android_ripple={{ color: alpha(c.paper, 0.08), borderless: true }}
+      style={[styles.iconBtn, tint ? { backgroundColor: tint } : null]}
+      android_ripple={{ color: alpha(colors.paper, 0.08), borderless: true }}
     >
       {children}
     </Press>
@@ -98,18 +98,21 @@ export function Header({
   right?: ReactNode
   big?: boolean
 }) {
-  const { c } = useTheme()
+  const { colors } = useTheme()
   const insets = useSafeAreaInsets()
   return (
-    <View style={[s.header, { paddingTop: insets.top + 6, backgroundColor: c.ink }]}>
+    <View style={[styles.header, { paddingTop: insets.top + 6, backgroundColor: colors.ink }]}>
       {onBack && (
         <IconButton onPress={onBack} label="Back">
-          <Icon.back color={c.paperDim} />
+          <Icon.back color={colors.paperDim} />
         </IconButton>
       )}
       <View style={{ flex: 1, paddingLeft: onBack ? 2 : 8 }}>
         {typeof title === 'string' ? (
-          <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: big ? 28 : 22, color: c.paper }}>
+          <Text
+            numberOfLines={1}
+            style={{ fontFamily: fonts.serif, fontSize: big ? 28 : 22, color: colors.paper }}
+          >
             {title}
           </Text>
         ) : (
@@ -118,13 +121,13 @@ export function Header({
         {sub ? (
           <Text
             numberOfLines={1}
-            style={{ fontFamily: F.sans, fontSize: 12, color: c.paperDimmer, marginTop: 1 }}
+            style={{ fontFamily: fonts.sans, fontSize: 12, color: colors.paperDimmer, marginTop: 1 }}
           >
             {sub}
           </Text>
         ) : null}
       </View>
-      <View style={s.row}>{right}</View>
+      <View style={styles.row}>{right}</View>
     </View>
   )
 }
@@ -138,16 +141,16 @@ export function Eyebrow({
   color?: string
   style?: StyleProp<ViewStyle>
 }) {
-  const { c } = useTheme()
+  const { colors } = useTheme()
   return (
     <View style={style}>
       <Text
         style={{
-          fontFamily: F.mono,
+          fontFamily: fonts.mono,
           fontSize: 11,
           letterSpacing: 1.6,
           textTransform: 'uppercase',
-          color: color ?? c.paperDimmer,
+          color: color ?? colors.paperDimmer,
         }}
       >
         {children}
@@ -157,9 +160,9 @@ export function Eyebrow({
 }
 
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  const { c } = useTheme()
+  const { colors } = useTheme()
   return (
-    <View style={[{ backgroundColor: c.inkSurface, borderRadius: 20, overflow: 'hidden' }, style]}>
+    <View style={[{ backgroundColor: colors.inkSurface, borderRadius: 20, overflow: 'hidden' }, style]}>
       {children}
     </View>
   )
@@ -178,15 +181,21 @@ export function Row({
   right?: ReactNode
   onPress?: () => void
 }) {
-  const { c } = useTheme()
+  const { colors } = useTheme()
   const body = (
-    <View style={s.rowItem}>
+    <View style={styles.rowItem}>
       {icon}
       <View style={{ flex: 1 }}>
-        <Text style={{ fontFamily: F.sans, fontSize: 15.5, color: c.paper }}>{title}</Text>
+        <Text style={{ fontFamily: fonts.sans, fontSize: 15.5, color: colors.paper }}>{title}</Text>
         {hint ? (
           <Text
-            style={{ fontFamily: F.sans, fontSize: 12.5, color: c.paperDimmer, marginTop: 2, lineHeight: 17 }}
+            style={{
+              fontFamily: fonts.sans,
+              fontSize: 12.5,
+              color: colors.paperDimmer,
+              marginTop: 2,
+              lineHeight: 17,
+            }}
           >
             {hint}
           </Text>
@@ -196,7 +205,7 @@ export function Row({
     </View>
   )
   return onPress ? (
-    <Pressable onPress={onPress} android_ripple={{ color: alpha(c.paper, 0.06) }}>
+    <Pressable onPress={onPress} android_ripple={{ color: alpha(colors.paper, 0.06) }}>
       {body}
     </Pressable>
   ) : (
@@ -205,20 +214,26 @@ export function Row({
 }
 
 export function Divider() {
-  const { c } = useTheme()
-  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: c.inkSurface2, marginLeft: 16 }} />
+  const { colors } = useTheme()
+  return (
+    <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.inkSurface2, marginLeft: 16 }} />
+  )
 }
 
 export function Field({ style, mono, ...p }: TextInputProps & { mono?: boolean }) {
-  const { c } = useTheme()
+  const { colors } = useTheme()
   return (
     <TextInput
-      placeholderTextColor={c.paperDimmer}
-      selectionColor={alpha(c.accentLight, 0.5)}
+      placeholderTextColor={colors.paperDimmer}
+      selectionColor={alpha(colors.accentLight, 0.5)}
       {...p}
       style={[
-        s.field,
-        { color: c.paper, backgroundColor: c.inkSurface, fontFamily: mono ? F.mono : F.sans },
+        styles.field,
+        {
+          color: colors.paper,
+          backgroundColor: colors.inkSurface,
+          fontFamily: mono ? fonts.mono : fonts.sans,
+        },
         style,
       ]}
     />
@@ -236,29 +251,29 @@ export function SearchField({
   placeholder?: string
   mono?: boolean
 }) {
-  const { c } = useTheme()
+  const { colors } = useTheme()
   return (
-    <View style={[s.search, { backgroundColor: c.inkSurface }]}>
-      <Icon.search color={c.paperDimmer} size={18} />
+    <View style={[styles.search, { backgroundColor: colors.inkSurface }]}>
+      <Icon.search color={colors.paperDimmer} size={18} />
       <TextInput
         value={value}
         onChangeText={onChange}
         placeholder={placeholder}
-        placeholderTextColor={c.paperDimmer}
-        selectionColor={alpha(c.accentLight, 0.5)}
+        placeholderTextColor={colors.paperDimmer}
+        selectionColor={alpha(colors.accentLight, 0.5)}
         autoCorrect={false}
         returnKeyType="search"
         style={{
           flex: 1,
-          color: c.paper,
-          fontFamily: mono ? F.mono : F.sans,
+          color: colors.paper,
+          fontFamily: mono ? fonts.mono : fonts.sans,
           fontSize: mono ? 14 : 15.5,
           paddingVertical: 12,
         }}
       />
       {value ? (
         <IconButton onPress={() => onChange('')} label="Clear">
-          <Icon.close color={c.paperDimmer} size={16} />
+          <Icon.close color={colors.paperDimmer} size={16} />
         </IconButton>
       ) : null}
     </View>
@@ -278,24 +293,24 @@ export function Button({
   kind?: 'primary' | 'quiet' | 'danger'
   disabled?: boolean
 }) {
-  const { c } = useTheme()
-  const bg = kind === 'primary' ? c.accent : c.inkSurface
-  const fg = kind === 'primary' ? c.onAccent : kind === 'danger' ? '#f87171' : c.paper
+  const { colors } = useTheme()
+  const bg = kind === 'primary' ? colors.accent : colors.inkSurface
+  const fg = kind === 'primary' ? colors.onAccent : kind === 'danger' ? '#f87171' : colors.paper
   return (
     <Press
       onPress={onPress}
       disabled={disabled}
       haptic
-      style={[s.btn, { backgroundColor: bg, opacity: disabled ? 0.5 : 1 }]}
+      style={[styles.btn, { backgroundColor: bg, opacity: disabled ? 0.5 : 1 }]}
     >
       {icon}
-      <Text style={{ fontFamily: F.sansSemi, fontSize: 15, color: fg }}>{title}</Text>
+      <Text style={{ fontFamily: fonts.sansSemi, fontSize: 15, color: fg }}>{title}</Text>
     </Press>
   )
 }
 
 export function Empty({ icon, title, children }: { icon: ReactNode; title: string; children?: ReactNode }) {
-  const { c } = useTheme()
+  const { colors } = useTheme()
   return (
     <Animated.View
       entering={FadeIn.duration(260)}
@@ -306,7 +321,7 @@ export function Empty({ icon, title, children }: { icon: ReactNode; title: strin
           width: 56,
           height: 56,
           borderRadius: 18,
-          backgroundColor: c.inkSurface,
+          backgroundColor: colors.inkSurface,
           alignItems: 'center',
           justifyContent: 'center',
           marginBottom: 16,
@@ -314,14 +329,16 @@ export function Empty({ icon, title, children }: { icon: ReactNode; title: strin
       >
         {icon}
       </View>
-      <Text style={{ fontFamily: F.serif, fontSize: 21, color: c.paper, textAlign: 'center' }}>{title}</Text>
+      <Text style={{ fontFamily: fonts.serif, fontSize: 21, color: colors.paper, textAlign: 'center' }}>
+        {title}
+      </Text>
       {children ? (
         <Text
           style={{
-            fontFamily: F.sans,
+            fontFamily: fonts.sans,
             fontSize: 14,
             lineHeight: 21,
-            color: c.paperDimmer,
+            color: colors.paperDimmer,
             textAlign: 'center',
             marginTop: 8,
           }}
@@ -333,7 +350,7 @@ export function Empty({ icon, title, children }: { icon: ReactNode; title: strin
   )
 }
 
-export const s = StyleSheet.create({
+export const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingBottom: 8 },
   iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },

@@ -7,7 +7,7 @@ import { memo, type ReactNode } from 'react'
 import { Image, Linking, ScrollView, Text, View } from 'react-native'
 import { parseRow, tableStartsAt } from './table'
 import { RevealImage } from './images'
-import { alpha, F, useTheme } from './theme'
+import { alpha, fonts, useTheme } from './theme'
 import { LinkCards, urlsIn } from './linkpreview'
 
 type Block =
@@ -98,7 +98,7 @@ const INLINE =
   /(\*\*[^*]+\*\*|__[^_]+__|\*[^*\s][^*]*\*|_[^_\s][^_]*_|`[^`]+`|\[[^\]]+\]\([^)]+\)|https?:\/\/[^\s<>()[\]"'`]+[^\s<>()[\]"'`.,;:!?]|#[\wͰ-Ͽἀ-῿]+)/g
 
 function Inline({ text }: { text: string }) {
-  const { c } = useTheme()
+  const { colors } = useTheme()
   const parts: ReactNode[] = []
   let last = 0
   for (const m of text.matchAll(INLINE)) {
@@ -109,7 +109,7 @@ function Inline({ text }: { text: string }) {
     const k = parts.length
     if (tok.startsWith('**') || tok.startsWith('__'))
       parts.push(
-        <Text key={k} style={{ fontFamily: F.serifMedium }}>
+        <Text key={k} style={{ fontFamily: fonts.serifMedium }}>
           {tok.slice(2, -2)}
         </Text>,
       )
@@ -117,7 +117,12 @@ function Inline({ text }: { text: string }) {
       parts.push(
         <Text
           key={k}
-          style={{ fontFamily: F.mono, fontSize: 14, color: c.paperDim, backgroundColor: c.inkSurface }}
+          style={{
+            fontFamily: fonts.mono,
+            fontSize: 14,
+            color: colors.paperDim,
+            backgroundColor: colors.inkSurface,
+          }}
         >
           {' '}
           {tok.slice(1, -1)}{' '}
@@ -128,7 +133,7 @@ function Inline({ text }: { text: string }) {
       parts.push(
         <Text
           key={k}
-          style={{ color: c.accentLight, textDecorationLine: 'underline' }}
+          style={{ color: colors.accentLight, textDecorationLine: 'underline' }}
           onPress={() => Linking.openURL(href)}
         >
           {label}
@@ -138,7 +143,7 @@ function Inline({ text }: { text: string }) {
       parts.push(
         <Text
           key={k}
-          style={{ color: c.accentLight, textDecorationLine: 'underline' }}
+          style={{ color: colors.accentLight, textDecorationLine: 'underline' }}
           onPress={() => Linking.openURL(tok)}
         >
           {tok}
@@ -146,13 +151,13 @@ function Inline({ text }: { text: string }) {
       )
     } else if (tok.startsWith('#'))
       parts.push(
-        <Text key={k} style={{ fontFamily: F.mono, fontSize: 13, color: alpha(c.accentLight, 0.8) }}>
+        <Text key={k} style={{ fontFamily: fonts.mono, fontSize: 13, color: alpha(colors.accentLight, 0.8) }}>
           {tok}
         </Text>,
       )
     else
       parts.push(
-        <Text key={k} style={{ fontFamily: F.serifItalic }}>
+        <Text key={k} style={{ fontFamily: fonts.serifItalic }}>
           {tok.slice(1, -1)}
         </Text>,
       )
@@ -163,8 +168,8 @@ function Inline({ text }: { text: string }) {
 }
 
 export const Markdown = memo(function Markdown({ text, size = 18 }: { text: string; size?: number }) {
-  const { c, read } = useTheme()
-  const base = { fontFamily: read, fontSize: size, lineHeight: size * 1.65, color: c.paper }
+  const { colors, bodyFont } = useTheme()
+  const base = { fontFamily: bodyFont, fontSize: size, lineHeight: size * 1.65, color: colors.paper }
   return (
     <View>
       {blocks(text).map((b, i) => {
@@ -177,7 +182,7 @@ export const Markdown = memo(function Markdown({ text, size = 18 }: { text: stri
                   key={i}
                   style={{
                     ...base,
-                    fontFamily: F.serifMedium,
+                    fontFamily: fonts.serifMedium,
                     fontSize: size * (b.level === 1 ? 1.5 : b.level === 2 ? 1.28 : 1.1),
                     lineHeight: size * 1.9,
                     marginTop: i ? 14 : 0,
@@ -193,12 +198,12 @@ export const Markdown = memo(function Markdown({ text, size = 18 }: { text: stri
                   key={i}
                   style={{
                     borderLeftWidth: 2,
-                    borderLeftColor: alpha(c.accentLight, 0.6),
+                    borderLeftColor: alpha(colors.accentLight, 0.6),
                     paddingLeft: 14,
                     marginVertical: 8,
                   }}
                 >
-                  <Text style={{ ...base, fontFamily: F.serifItalic, color: c.paperDim }}>
+                  <Text style={{ ...base, fontFamily: fonts.serifItalic, color: colors.paperDim }}>
                     <Inline text={b.text} />
                   </Text>
                 </View>
@@ -206,7 +211,9 @@ export const Markdown = memo(function Markdown({ text, size = 18 }: { text: stri
             case 'li':
               return (
                 <View key={i} style={{ flexDirection: 'row', marginVertical: 2, paddingLeft: 4 }}>
-                  <Text style={{ ...base, width: 22, color: b.ordered ? c.paperDimmer : c.accentLight }}>
+                  <Text
+                    style={{ ...base, width: 22, color: b.ordered ? colors.paperDimmer : colors.accentLight }}
+                  >
                     {b.ordered ? `${b.n}.` : '•'}
                   </Text>
                   <Text style={{ ...base, flex: 1 }}>
@@ -218,9 +225,16 @@ export const Markdown = memo(function Markdown({ text, size = 18 }: { text: stri
               return (
                 <View
                   key={i}
-                  style={{ backgroundColor: c.inkSurface, borderRadius: 12, padding: 14, marginVertical: 8 }}
+                  style={{
+                    backgroundColor: colors.inkSurface,
+                    borderRadius: 12,
+                    padding: 14,
+                    marginVertical: 8,
+                  }}
                 >
-                  <Text style={{ fontFamily: F.mono, fontSize: 13, lineHeight: 20, color: c.paperDim }}>
+                  <Text
+                    style={{ fontFamily: fonts.mono, fontSize: 13, lineHeight: 20, color: colors.paperDim }}
+                  >
                     {b.text}
                   </Text>
                 </View>
@@ -248,7 +262,7 @@ export const Markdown = memo(function Markdown({ text, size = 18 }: { text: stri
                     style={{
                       borderRadius: 12,
                       borderWidth: 1,
-                      borderColor: c.inkSurface2,
+                      borderColor: colors.inkSurface2,
                       overflow: 'hidden',
                     }}
                   >
@@ -257,9 +271,9 @@ export const Markdown = memo(function Markdown({ text, size = 18 }: { text: stri
                         key={r}
                         style={{
                           flexDirection: 'row',
-                          backgroundColor: r === 0 ? c.inkSurface : 'transparent',
+                          backgroundColor: r === 0 ? colors.inkSurface : 'transparent',
                           borderTopWidth: r ? 1 : 0,
-                          borderTopColor: c.inkSurface2,
+                          borderTopColor: colors.inkSurface2,
                         }}
                       >
                         {row.map((cell, ci) => (
@@ -271,7 +285,7 @@ export const Markdown = memo(function Markdown({ text, size = 18 }: { text: stri
                               paddingHorizontal: 12,
                               paddingVertical: 8,
                               borderLeftWidth: ci ? 1 : 0,
-                              borderLeftColor: c.inkSurface2,
+                              borderLeftColor: colors.inkSurface2,
                             }}
                           >
                             <Text
@@ -279,7 +293,7 @@ export const Markdown = memo(function Markdown({ text, size = 18 }: { text: stri
                                 ...base,
                                 fontSize: size * 0.85,
                                 lineHeight: size * 1.3,
-                                fontFamily: r === 0 ? F.serifMedium : read,
+                                fontFamily: r === 0 ? fonts.serifMedium : bodyFont,
                               }}
                             >
                               <Inline text={cell} />
@@ -299,7 +313,7 @@ export const Markdown = memo(function Markdown({ text, size = 18 }: { text: stri
                     alignSelf: 'center',
                     width: 56,
                     height: 1,
-                    backgroundColor: c.inkSurface2,
+                    backgroundColor: colors.inkSurface2,
                     marginVertical: 18,
                   }}
                 />

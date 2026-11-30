@@ -43,8 +43,8 @@ import {
   type SceneElement,
   type Tool,
 } from '@grail/core'
-import { IconButton, Press, s } from '../ui'
-import { alpha, F, useTheme } from '../theme'
+import { IconButton, Press, styles } from '../ui'
+import { alpha, fonts, useTheme } from '../theme'
 import { Icon, STROKE } from '../icons'
 
 const TOOLS: { tool: Tool; I: typeof Pencil; label: string }[] = [
@@ -165,7 +165,7 @@ export function DrawScreen({
   onDelete: (id: string) => void
   onClose: () => void
 }) {
-  const { c } = useTheme()
+  const { colors } = useTheme()
   const insets = useSafeAreaInsets()
   const svg = useRef<Svg>(null)
   const [title, setTitle] = useState(note.title)
@@ -366,21 +366,23 @@ export function DrawScreen({
     onClose()
   }
 
-  const iconColor = (on: boolean) => (on ? c.onAccent : c.paperDim)
+  const iconColor = (on: boolean) => (on ? colors.onAccent : colors.paperDim)
   return (
-    <View style={{ flex: 1, backgroundColor: c.ink, paddingBottom: insets.bottom }}>
-      <View style={[s.row, { paddingTop: insets.top + 6, paddingHorizontal: 8, paddingBottom: 6 }]}>
+    <View style={{ flex: 1, backgroundColor: colors.ink, paddingBottom: insets.bottom }}>
+      <View style={[styles.row, { paddingTop: insets.top + 6, paddingHorizontal: 8, paddingBottom: 6 }]}>
         <IconButton onPress={() => void close()} label="Back">
-          <Icon.back color={c.paperDim} />
+          <Icon.back color={colors.paperDim} />
         </IconButton>
         <TextInput
           value={title}
           onChangeText={setTitle}
           placeholder="Untitled"
-          placeholderTextColor={c.paperDimmer}
-          style={{ flex: 1, fontFamily: F.serif, fontSize: 20, color: c.paper, paddingVertical: 4 }}
+          placeholderTextColor={colors.paperDimmer}
+          style={{ flex: 1, fontFamily: fonts.serif, fontSize: 20, color: colors.paper, paddingVertical: 4 }}
         />
-        <Text style={{ fontFamily: F.sans, fontSize: 12, color: c.paperDimmer, marginHorizontal: 6 }}>
+        <Text
+          style={{ fontFamily: fonts.sans, fontSize: 12, color: colors.paperDimmer, marginHorizontal: 6 }}
+        >
           {saving ? 'Saving…' : 'Saved'}
         </Text>
         <IconButton
@@ -402,7 +404,7 @@ export function DrawScreen({
             )
           }
         >
-          <Icon.trash color={c.paperDim} />
+          <Icon.trash color={colors.paperDim} />
         </IconButton>
       </View>
 
@@ -413,8 +415,8 @@ export function DrawScreen({
           borderRadius: 24,
           overflow: 'hidden',
           borderWidth: 1,
-          borderColor: c.inkSurface2,
-          backgroundColor: alpha(c.inkSurface, 0.4),
+          borderColor: colors.inkSurface2,
+          backgroundColor: alpha(colors.inkSurface, 0.4),
         }}
         onLayout={(e) => {
           const { width: w, height: h } = e.nativeEvent.layout
@@ -462,11 +464,16 @@ export function DrawScreen({
       <View style={{ marginHorizontal: 12, marginTop: 10, gap: 8 }}>
         <View
           style={[
-            s.row,
-            { justifyContent: 'space-between', backgroundColor: c.inkSurface, borderRadius: 18, padding: 6 },
+            styles.row,
+            {
+              justifyContent: 'space-between',
+              backgroundColor: colors.inkSurface,
+              borderRadius: 18,
+              padding: 6,
+            },
           ]}
         >
-          <View style={[s.row, { gap: 2 }]}>
+          <View style={[styles.row, { gap: 2 }]}>
             {TOOLS.map(({ tool: t, I, label }) => (
               <Press
                 key={t}
@@ -479,14 +486,14 @@ export function DrawScreen({
                   borderRadius: 14,
                   alignItems: 'center',
                   justifyContent: 'center',
-                  backgroundColor: tool === t ? c.accent : 'transparent',
+                  backgroundColor: tool === t ? colors.accent : 'transparent',
                 }}
               >
                 <I size={20} strokeWidth={STROKE} color={iconColor(tool === t)} />
               </Press>
             ))}
           </View>
-          <View style={[s.row, { gap: 2 }]}>
+          <View style={[styles.row, { gap: 2 }]}>
             <IconButton
               label="Undo"
               onPress={() => {
@@ -496,7 +503,11 @@ export function DrawScreen({
                 }
               }}
             >
-              <Undo2 size={20} strokeWidth={STROKE} color={step > 0 ? c.paperDim : alpha(c.paperDim, 0.3)} />
+              <Undo2
+                size={20}
+                strokeWidth={STROKE}
+                color={step > 0 ? colors.paperDim : alpha(colors.paperDim, 0.3)}
+              />
             </IconButton>
             <IconButton
               label="Redo"
@@ -510,7 +521,7 @@ export function DrawScreen({
               <Redo2
                 size={20}
                 strokeWidth={STROKE}
-                color={step < history.length - 1 ? c.paperDim : alpha(c.paperDim, 0.3)}
+                color={step < history.length - 1 ? colors.paperDim : alpha(colors.paperDim, 0.3)}
               />
             </IconButton>
             <IconButton
@@ -530,23 +541,23 @@ export function DrawScreen({
                 ])
               }
             >
-              <BrushCleaning size={20} strokeWidth={STROKE} color={c.paperDim} />
+              <BrushCleaning size={20} strokeWidth={STROKE} color={colors.paperDim} />
             </IconButton>
           </View>
         </View>
         <View
           style={[
-            s.row,
+            styles.row,
             {
               justifyContent: 'space-between',
-              backgroundColor: c.inkSurface,
+              backgroundColor: colors.inkSurface,
               borderRadius: 18,
               paddingVertical: 8,
               paddingHorizontal: 12,
             },
           ]}
         >
-          <View style={[s.row, { gap: 10 }]}>
+          <View style={[styles.row, { gap: 10 }]}>
             {DRAWING_COLORS.map((x) => (
               <Press
                 key={x}
@@ -562,12 +573,12 @@ export function DrawScreen({
                   borderRadius: 14,
                   backgroundColor: x,
                   borderWidth: color === x && tool !== 'eraser' ? 3 : 1,
-                  borderColor: color === x && tool !== 'eraser' ? c.accentLight : 'rgba(0,0,0,0.3)',
+                  borderColor: color === x && tool !== 'eraser' ? colors.accentLight : 'rgba(0,0,0,0.3)',
                 }}
               />
             ))}
           </View>
-          <View style={[s.row, { gap: 4 }]}>
+          <View style={[styles.row, { gap: 4 }]}>
             {DRAWING_SIZES.map((x) => (
               <Press
                 key={x}
@@ -580,7 +591,7 @@ export function DrawScreen({
                   borderRadius: 10,
                   alignItems: 'center',
                   justifyContent: 'center',
-                  backgroundColor: width === x ? c.inkSurface2 : 'transparent',
+                  backgroundColor: width === x ? colors.inkSurface2 : 'transparent',
                 }}
               >
                 <View
@@ -588,7 +599,7 @@ export function DrawScreen({
                     width: Math.min(x, 14) + 3,
                     height: Math.min(x, 14) + 3,
                     borderRadius: 10,
-                    backgroundColor: c.paper,
+                    backgroundColor: colors.paper,
                   }}
                 />
               </Press>

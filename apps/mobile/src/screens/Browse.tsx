@@ -3,7 +3,7 @@ import { SectionList, Text, View } from 'react-native'
 import Animated, { FadeIn } from 'react-native-reanimated'
 import { excerpt, isDeleted, matchesText, noteKind, type Note } from '@grail/core'
 import { Empty, Eyebrow, Header, Press, SearchField } from '../ui'
-import { F, alpha, useTheme } from '../theme'
+import { fonts, alpha, useTheme } from '../theme'
 import { Icon } from '../icons'
 import { EnvMark } from '../env'
 import { NoteRow, ago } from './NoteRow'
@@ -49,7 +49,7 @@ export function BrowseScreen({
   onOpen: (n: Note) => void
   header: React.ReactNode
 }) {
-  const { c } = useTheme()
+  const { colors } = useTheme()
   const [q, setQ] = useState('')
   const [salt, setSalt] = useState(0)
   const filtered = useMemo(() => notes.filter((n) => matchesText(n, q)), [notes, q])
@@ -72,7 +72,7 @@ export function BrowseScreen({
   )
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.ink }}>
+    <View style={{ flex: 1, backgroundColor: colors.ink }}>
       <Header title={<EnvMark />} sub={`${shown} ${shown === 1 ? 'fragment' : 'fragments'}`} right={header} />
       <SectionList
         sections={sections}
@@ -95,19 +95,24 @@ export function BrowseScreen({
                   onPress={() => onOpen(echo)}
                   scale={0.985}
                   style={{
-                    backgroundColor: c.inkSurface,
+                    backgroundColor: colors.inkSurface,
                     borderRadius: 20,
                     padding: 16,
                     paddingRight: 48,
                     marginBottom: 18,
                   }}
                 >
-                  <Eyebrow color={c.accentLight} style={{ marginBottom: 8 }}>
+                  <Eyebrow color={colors.accentLight} style={{ marginBottom: 8 }}>
                     ✦ echo · {ago(echo.created)}
                   </Eyebrow>
                   <Text
                     numberOfLines={3}
-                    style={{ fontFamily: F.serifItalic, fontSize: 17, lineHeight: 27, color: c.paperDim }}
+                    style={{
+                      fontFamily: fonts.serifItalic,
+                      fontSize: 17,
+                      lineHeight: 27,
+                      color: colors.paperDim,
+                    }}
                   >
                     “{excerpt(echo.body, 220)}”
                   </Text>
@@ -116,7 +121,7 @@ export function BrowseScreen({
                     accessibilityLabel="Another echo"
                     style={{ position: 'absolute', right: 6, top: 6, padding: 10 }}
                   >
-                    <Icon.shuffle color={c.paperDimmer} size={18} />
+                    <Icon.shuffle color={colors.paperDimmer} size={18} />
                   </Press>
                 </Press>
               </Animated.View>
@@ -130,11 +135,11 @@ export function BrowseScreen({
         }
         ListEmptyComponent={
           notes.length === 0 ? (
-            <Empty icon={<Icon.pen color={c.accentLight} />} title="An empty vessel">
+            <Empty icon={<Icon.pen color={colors.accentLight} />} title="An empty vessel">
               Tap + to write your first fragment. Everything stays in plain markdown files.
             </Empty>
           ) : (
-            <Empty icon={<Icon.search color={c.accentLight} />} title="Nothing matches">
+            <Empty icon={<Icon.search color={colors.accentLight} />} title="Nothing matches">
               Try fewer words, or a #tag.
             </Empty>
           )
@@ -148,7 +153,7 @@ export function BrowseScreen({
           right: 0,
           bottom: 0,
           height: 24,
-          backgroundColor: alpha(c.ink, 0),
+          backgroundColor: alpha(colors.ink, 0),
         }}
       />
     </View>

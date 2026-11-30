@@ -4,7 +4,7 @@
 import Constants from 'expo-constants'
 import { Text, View } from 'react-native'
 import { Wordmark } from './icons'
-import { alpha, F, useTheme } from './theme'
+import { alpha, fonts, useTheme } from './theme'
 
 export type Env = 'dev' | 'qa' | 'staging' | 'prod'
 
@@ -14,20 +14,20 @@ export function buildInfo(): { env: Env; build: number | null } {
 }
 
 export function EnvMark() {
-  const { c } = useTheme()
+  const { colors } = useTheme()
   const { env } = buildInfo()
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <Wordmark size={30} color={c.accentLight} />
+      <Wordmark size={30} color={colors.accentLight} />
       {env !== 'prod' && (
         <Text
           style={{
-            fontFamily: F.mono,
+            fontFamily: fonts.mono,
             fontSize: 11,
             letterSpacing: 1,
             textTransform: 'uppercase',
-            color: c.accentLight,
-            backgroundColor: alpha(c.accent, 0.16),
+            color: colors.accentLight,
+            backgroundColor: alpha(colors.accent, 0.16),
             borderRadius: 8,
             paddingHorizontal: 7,
             paddingVertical: 2,

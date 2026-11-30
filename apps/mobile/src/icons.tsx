@@ -2,7 +2,7 @@
 
 import Svg, { Path } from 'react-native-svg'
 import { Text } from 'react-native'
-import { F } from './theme'
+import { fonts } from './theme'
 import {
   ArrowLeft,
   BookOpen,
@@ -94,7 +94,7 @@ export function Wordmark({ size = 28, color }: { size?: number; color: string })
   return (
     <Text
       style={{
-        fontFamily: F.serif,
+        fontFamily: fonts.serif,
         fontSize: size,
         lineHeight: size * 1.15,
         letterSpacing: -0.01 * size,

@@ -7,8 +7,8 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { Alert, Image, Linking, Text, View } from 'react-native'
 import { Directory, File, Paths } from 'expo-file-system'
-import { Press, s } from './ui'
-import { alpha, F, useTheme } from './theme'
+import { Press, styles } from './ui'
+import { alpha, fonts, useTheme } from './theme'
 import { Icon } from './icons'
 
 export type Preview = { title: string; description: string; site: string; image: string | null; at: number }
@@ -181,7 +181,7 @@ export function LinkCards({ urls }: { urls: string[] }) {
 }
 
 function LinkCard({ url }: { url: string }) {
-  const { c } = useTheme()
+  const { colors } = useTheme()
   const { always, setAlways } = useContext(Ctx)
   const [p, setP] = useState<Preview | null | undefined>(cache ? (cache[url] ?? null) : undefined)
   const [busy, setBusy] = useState(false)
@@ -238,10 +238,10 @@ function LinkCard({ url }: { url: string }) {
   const frame = {
     marginVertical: 8,
     borderRadius: 16,
-    backgroundColor: c.inkSurface,
+    backgroundColor: colors.inkSurface,
     overflow: 'hidden' as const,
     borderWidth: 1,
-    borderColor: c.inkSurface2,
+    borderColor: colors.inkSurface2,
   }
 
   if (p) {
@@ -250,17 +250,17 @@ function LinkCard({ url }: { url: string }) {
         {p.image ? (
           <Image
             source={{ uri: p.image }}
-            style={{ width: '100%', aspectRatio: 1.91, backgroundColor: c.inkSurface2 }}
+            style={{ width: '100%', aspectRatio: 1.91, backgroundColor: colors.inkSurface2 }}
             resizeMode="cover"
           />
         ) : null}
         <View style={{ padding: 12, gap: 3 }}>
           <Text
             style={{
-              fontFamily: F.mono,
+              fontFamily: fonts.mono,
               fontSize: 11,
               letterSpacing: 0.6,
-              color: c.paperDimmer,
+              color: colors.paperDimmer,
               textTransform: 'uppercase',
             }}
           >
@@ -269,7 +269,7 @@ function LinkCard({ url }: { url: string }) {
           {p.title ? (
             <Text
               numberOfLines={2}
-              style={{ fontFamily: F.serifMedium, fontSize: 16, lineHeight: 21, color: c.paper }}
+              style={{ fontFamily: fonts.serifMedium, fontSize: 16, lineHeight: 21, color: colors.paper }}
             >
               {p.title}
             </Text>
@@ -277,7 +277,7 @@ function LinkCard({ url }: { url: string }) {
           {p.description ? (
             <Text
               numberOfLines={2}
-              style={{ fontFamily: F.sans, fontSize: 13, lineHeight: 18, color: c.paperDim }}
+              style={{ fontFamily: fonts.sans, fontSize: 13, lineHeight: 18, color: colors.paperDim }}
             >
               {p.description}
             </Text>
@@ -287,12 +287,12 @@ function LinkCard({ url }: { url: string }) {
     )
   }
   return (
-    <View style={[frame, s.row, { padding: 12, gap: 10 }]}>
+    <View style={[frame, styles.row, { padding: 12, gap: 10 }]}>
       <Press onPress={open} style={{ flex: 1 }}>
-        <Text style={{ fontFamily: F.sansMedium, fontSize: 14, color: c.paper }}>{site}</Text>
+        <Text style={{ fontFamily: fonts.sansMedium, fontSize: 14, color: colors.paper }}>{site}</Text>
         <Text
           numberOfLines={1}
-          style={{ fontFamily: F.sans, fontSize: 12, color: error ? '#f87171' : c.paperDimmer }}
+          style={{ fontFamily: fonts.sans, fontSize: 12, color: error ? '#f87171' : colors.paperDimmer }}
         >
           {error ?? url}
         </Text>
@@ -301,22 +301,22 @@ function LinkCard({ url }: { url: string }) {
         onPress={busy ? undefined : error ? () => void go() : ask}
         haptic
         style={[
-          s.row,
+          styles.row,
           {
             gap: 6,
             paddingHorizontal: 12,
             paddingVertical: 8,
             borderRadius: 12,
-            backgroundColor: alpha(c.accent, 0.14),
+            backgroundColor: alpha(colors.accent, 0.14),
           },
         ]}
       >
         {busy ? (
-          <Icon.spinner color={c.accentLight} size={16} />
+          <Icon.spinner color={colors.accentLight} size={16} />
         ) : (
-          <Icon.eye color={c.accentLight} size={16} />
+          <Icon.eye color={colors.accentLight} size={16} />
         )}
-        <Text style={{ fontFamily: F.sansMedium, fontSize: 12.5, color: c.accentLight }}>
+        <Text style={{ fontFamily: fonts.sansMedium, fontSize: 12.5, color: colors.accentLight }}>
           {busy ? 'Fetching…' : error ? 'Try again' : 'Preview'}
         </Text>
       </Press>

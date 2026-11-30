@@ -9,7 +9,7 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler'
 import { scheduleOnRN } from 'react-native-worklets'
 import * as Haptics from 'expo-haptics'
 import { EASE_OUT } from './motion'
-import { alpha, F, useTheme } from './theme'
+import { alpha, fonts, useTheme } from './theme'
 import { Icon } from './icons'
 
 const T = 96
@@ -29,7 +29,7 @@ export function SwipeRow({
   onRight?: () => void
   rightLabel?: string
 }) {
-  const { c } = useTheme()
+  const { colors } = useTheme()
   const x = useSharedValue(0)
   const armed = useSharedValue(0)
   const canRight = !!onRight
@@ -81,7 +81,7 @@ export function SwipeRow({
         ]}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Text style={{ fontFamily: F.sansMedium, fontSize: 13, color: '#f87171' }}>Delete</Text>
+          <Text style={{ fontFamily: fonts.sansMedium, fontSize: 13, color: '#f87171' }}>Delete</Text>
           <Icon.trash color="#f87171" size={20} />
         </View>
       </Animated.View>
@@ -90,13 +90,15 @@ export function SwipeRow({
           style={[{ position: 'absolute', left: 6, top: 0, bottom: 0, justifyContent: 'center' }, move]}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Icon.chapters color={c.accentLight} size={20} />
-            <Text style={{ fontFamily: F.sansMedium, fontSize: 13, color: c.accentLight }}>{rightLabel}</Text>
+            <Icon.chapters color={colors.accentLight} size={20} />
+            <Text style={{ fontFamily: fonts.sansMedium, fontSize: 13, color: colors.accentLight }}>
+              {rightLabel}
+            </Text>
           </View>
         </Animated.View>
       )}
       <GestureDetector gesture={pan}>
-        <Animated.View style={[row, { backgroundColor: alpha(c.ink, 1) }]}>{children}</Animated.View>
+        <Animated.View style={[row, { backgroundColor: alpha(colors.ink, 1) }]}>{children}</Animated.View>
       </GestureDetector>
     </View>
   )
