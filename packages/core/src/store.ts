@@ -9,10 +9,8 @@ export interface FileStore {
   /** Optional fast paths for text. */
   readText?(name: string): Promise<string>
   writeText?(name: string, data: string): Promise<void>
-  /** Optional: lets sync skip re-hashing files that haven't changed on disk. */
+  /** Optional: size and modification time. Dates plain Markdown files that have no frontmatter. */
   stat?(name: string): Promise<{ size: number; mtime: number } | null>
-  /** Optional: SHA-256 (lowercase hex) computed natively, without moving the bytes into JS. */
-  hash?(name: string): Promise<string | null>
 }
 
 export const readText = (s: FileStore, name: string) =>

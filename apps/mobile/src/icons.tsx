@@ -89,7 +89,7 @@ export const Icon = {
   minus: w(Minus),
 }
 
-/** grail's mark: just the word, in Newsreader, as on the app icon (the chalice is gone). */
+/** grail's wordmark: the word in Newsreader, as on the app icon. */
 export function Wordmark({ size = 28, color }: { size?: number; color: string }) {
   return (
     <Text

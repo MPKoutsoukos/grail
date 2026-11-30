@@ -1,4 +1,4 @@
-// Small, dependency-free byte helpers shared by the home adapters and sync.
+// Small, dependency-free helpers for bytes, UTF-8 and data URLs.
 
 const enc = new TextEncoder()
 const dec = new TextDecoder()

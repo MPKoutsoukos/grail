@@ -1,7 +1,7 @@
 import { createContext, useContext, type ReactNode } from 'react'
 import { DEFAULT_THEME, isLight, type Theme, type ThemeColors } from '@grail/core'
 
-// Same eight colours as the desktop (the theme rides along in the synced settings).
+// The same eight theme colours as the desktop app (@grail/core themes).
 export type Palette = ThemeColors & { light: boolean; onAccent: string }
 
 export const palette = (t: Theme = DEFAULT_THEME): Palette => ({

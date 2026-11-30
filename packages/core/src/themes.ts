@@ -1,5 +1,5 @@
-// Colour themes: eight role-based colours. Shared by every app (a theme lives in
-// the synced settings file), so the same theme looks the same on phone and desktop.
+// Colour themes: eight colours, each with a role. Phone and desktop share them, so a theme
+// looks the same on both.
 
 export interface ThemeColors {
   ink: string // app background

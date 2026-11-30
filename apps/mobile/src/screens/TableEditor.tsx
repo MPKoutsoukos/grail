@@ -1,7 +1,5 @@
-// A table inside a note, edited as a grid of real cells. Motion, as agreed:
-// a new row or column appears in 0.18 s while the rest of the note glides to
-// make room; removing one shrinks it away in 0.18 s. No bounce, no overshoot.
-// Stored as an ordinary markdown table.
+// A table inside a note, edited as a grid of cells and stored as an ordinary Markdown table.
+// Adding or removing a row or column animates over 0.18 s, without bounce.
 
 import { useState } from 'react'
 import { Alert, ScrollView, Text, TextInput, View } from 'react-native'

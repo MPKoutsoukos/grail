@@ -1,5 +1,5 @@
 // A drawing's editable vector scene (`<id>.scene.json`), shared by the desktop
-// (Konva) and phone (Skia) canvases. Coordinates are in the scene's own space
+// (Konva) and phone (react-native-svg) canvases. Coordinates are in the scene's own space
 // (`width` × `height`); each device scales the whole scene to fit its screen,
 // so a drawing made on a phone looks the same on a wide desktop and back.
 

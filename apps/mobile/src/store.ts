@@ -138,10 +138,6 @@ function appBacking(): Backing {
       const f = file(name)
       return f.exists ? { size: f.size, mtime: f.lastModified ?? 0 } : null
     },
-    async hash(name) {
-      const f = file(name)
-      return f.exists ? (await f.digest('SHA-256')).toLowerCase() : null
-    },
   }
 }
 
