@@ -1,8 +1,7 @@
-// Link previews, as chat apps show them: under a link in a note, the page's title, a line about it, its picture and
-// the site. grail only goes online for one when you ask (tap "Preview", then confirm), or for every link once you've
-// chosen "Always" (Settings → Link previews). It then fetches that one page (for YouTube, YouTube's own oEmbed
-// description of the video) and nothing else, and keeps the preview on the phone so it isn't fetched again.
-// Previews live beside the notes, not in them: they never end up in your markdown files or snapshots.
+// Link preview cards (title, description, image, site) under links in notes.
+// Privacy: a page is only fetched when the user taps Preview and confirms, or for every link once
+// "Always" is on (Settings → Link previews). For YouTube we ask YouTube's oEmbed endpoint instead of
+// loading the page. Previews are cached in the app's own storage, never in the notes or snapshots.
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { Alert, Image, Linking, Text, View } from 'react-native'
@@ -14,18 +13,17 @@ import { Icon } from './icons'
 export type Preview = { title: string; description: string; site: string; image: string | null; at: number }
 
 /** A bare web address in text (trailing punctuation stays out of it). */
-export const URL_RE = /https?:\/\/[^\s<>()[\]"'`]+[^\s<>()[\]"'`.,;:!?]/g
+const URL_RE = /https?:\/\/[^\s<>()[\]"'`]+[^\s<>()[\]"'`.,;:!?]/g
 
 export function urlsIn(text: string): string[] {
   return [...new Set([...text.matchAll(URL_RE)].map((m) => m[0]))]
 }
 
-export const siteOf = (url: string) =>
+const siteOf = (url: string) =>
   (/^https?:\/\/([^/?#:]+)/i.exec(url)?.[1] ?? url).replace(/^www\./i, '').toLowerCase()
 const originOf = (url: string) => /^(https?:\/\/[^/?#]+)/i.exec(url)?.[1] ?? ''
 
-// ---------- "Always" or ask: the setting, given by the app ----------
-
+// The "Always" setting, passed down from the app's settings.
 const Ctx = createContext<{ always: boolean; setAlways: (v: boolean) => void }>({
   always: false,
   setAlways: () => {},
@@ -42,8 +40,7 @@ export function PreviewsProvider({
   return <Ctx.Provider value={{ always, setAlways }}>{children}</Ctx.Provider>
 }
 
-// ---------- kept on the phone ----------
-
+// Cache: one JSON file of previews, plus their images in a folder.
 const STORE = new File(Paths.document, 'link-previews.json')
 const PICTURES = new Directory(Paths.document, 'link-previews')
 let cache: Record<string, Preview> | null = null
@@ -59,48 +56,50 @@ async function loaded(): Promise<Record<string, Preview>> {
   return cache!
 }
 
-async function keep(url: string, p: Preview) {
+async function save(url: string, preview: Preview) {
   const all = await loaded()
-  all[url] = p
+  all[url] = preview
   try {
     if (!STORE.exists) STORE.create()
     await STORE.write(JSON.stringify(all))
   } catch {
-    /* still shown this time; fetched again next time */
+    // Not cached: it still shows now, and is fetched again next time.
   }
-  listeners.forEach((f) => f())
+  listeners.forEach((listener) => listener())
 }
 
-function nameFor(url: string) {
-  let h = 5381
-  for (let i = 0; i < url.length; i++) h = ((h << 5) + h + url.charCodeAt(i)) | 0
-  return `${(h >>> 0).toString(16)}.img`
+/** A file name for a page's preview image (djb2 hash of the URL). */
+function imageFileName(url: string) {
+  let hash = 5381
+  for (let i = 0; i < url.length; i++) hash = ((hash << 5) + hash + url.charCodeAt(i)) | 0
+  return `${(hash >>> 0).toString(16)}.img`
 }
 
-async function keepPicture(pageUrl: string, imageUrl: string | null | undefined): Promise<string | null> {
+function absoluteUrl(pageUrl: string, url: string) {
+  if (url.startsWith('//')) return `https:${url}`
+  if (url.startsWith('/')) return originOf(pageUrl) + url
+  if (/^https?:/i.test(url)) return url
+  return `${originOf(pageUrl)}/${url}`
+}
+
+/** Downloads a preview image into the cache folder and returns its local URI. */
+async function saveImage(pageUrl: string, imageUrl: string | null | undefined): Promise<string | null> {
   if (!imageUrl) return null
-  const abs = imageUrl.startsWith('//')
-    ? `https:${imageUrl}`
-    : imageUrl.startsWith('/')
-      ? originOf(pageUrl) + imageUrl
-      : /^https?:/i.test(imageUrl)
-        ? imageUrl
-        : `${originOf(pageUrl)}/${imageUrl}`
   try {
     if (!PICTURES.exists) PICTURES.create({ intermediates: true })
-    const f = await File.downloadFileAsync(abs, new File(PICTURES, nameFor(pageUrl)), { idempotent: true })
-    return f.uri
+    const target = new File(PICTURES, imageFileName(pageUrl))
+    const file = await File.downloadFileAsync(absoluteUrl(pageUrl, imageUrl), target, { idempotent: true })
+    return file.uri
   } catch {
     return null
   }
 }
 
-// ---------- fetching one ----------
-
-function timed(url: string, init: RequestInit = {}): Promise<Response> {
-  const ctl = new AbortController()
-  const t = setTimeout(() => ctl.abort(), 10_000)
-  return fetch(url, { ...init, signal: ctl.signal }).finally(() => clearTimeout(t))
+/** fetch with a 10 second timeout. */
+function fetchWithTimeout(url: string, init: RequestInit = {}): Promise<Response> {
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 10_000)
+  return fetch(url, { ...init, signal: controller.signal }).finally(() => clearTimeout(timeout))
 }
 
 const ENTITIES: Record<string, string> = {
@@ -112,24 +111,26 @@ const ENTITIES: Record<string, string> = {
   nbsp: ' ',
   '#39': "'",
 }
-const decode = (s: string) =>
-  s
-    .replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (m, e: string) =>
-      e[0] === '#'
-        ? String.fromCodePoint(
-            e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10),
-          )
-        : (ENTITIES[e.toLowerCase()] ?? m),
-    )
+/** Decodes HTML entities and collapses whitespace. */
+const decodeHtml = (html: string) =>
+  html
+    .replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (entity, name: string) => {
+      if (name[0] !== '#') return ENTITIES[name.toLowerCase()] ?? entity
+      const hex = name[1].toLowerCase() === 'x'
+      return String.fromCodePoint(hex ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10))
+    })
     .replace(/\s+/g, ' ')
     .trim()
 
-function meta(html: string, ...names: string[]): string {
-  for (const n of names) {
-    const a =
-      new RegExp(`<meta[^>]+(?:property|name)=["']${n}["'][^>]*content=["']([^"']*)["']`, 'i').exec(html) ??
-      new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]*(?:property|name)=["']${n}["']`, 'i').exec(html)
-    if (a?.[1]) return decode(a[1])
+/** The content of the first of these <meta> tags that the page has (attributes in either order). */
+function metaContent(html: string, ...names: string[]): string {
+  for (const name of names) {
+    const match =
+      new RegExp(`<meta[^>]+(?:property|name)=["']${name}["'][^>]*content=["']([^"']*)["']`, 'i').exec(
+        html,
+      ) ??
+      new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]*(?:property|name)=["']${name}["']`, 'i').exec(html)
+    if (match?.[1]) return decodeHtml(match[1])
   }
   return ''
 }
@@ -137,44 +138,46 @@ function meta(html: string, ...names: string[]): string {
 async function fetchPreview(url: string): Promise<Preview> {
   const site = siteOf(url)
   if (/(^|\.)(youtube\.com|youtu\.be)$/.test(site)) {
-    const r = await timed(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(url)}`)
-    if (r.ok) {
-      const j = await r.json()
+    const response = await fetchWithTimeout(
+      `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(url)}`,
+    )
+    if (response.ok) {
+      const video = await response.json()
       return {
-        title: String(j.title ?? ''),
-        description: String(j.author_name ?? ''),
+        title: String(video.title ?? ''),
+        description: String(video.author_name ?? ''),
         site: 'YouTube',
-        image: await keepPicture(url, j.thumbnail_url),
+        image: await saveImage(url, video.thumbnail_url),
         at: Date.now(),
       }
     }
   }
-  const r = await timed(url, {
+  const response = await fetchWithTimeout(url, {
     headers: { Accept: 'text/html,application/xhtml+xml', 'Accept-Language': 'en' },
   })
-  if (!r.ok) throw new Error(`The page answered ${r.status}`)
-  const type = r.headers.get('content-type') ?? ''
-  if (type.startsWith('image/'))
-    return { title: '', description: '', site, image: await keepPicture(url, url), at: Date.now() }
-  const html = (await r.text()).slice(0, 500_000)
+  if (!response.ok) throw new Error(`The page answered ${response.status}`)
+  const type = response.headers.get('content-type') ?? ''
+  if (type.startsWith('image/')) {
+    return { title: '', description: '', site, image: await saveImage(url, url), at: Date.now() }
+  }
+  const html = (await response.text()).slice(0, 500_000)
   const title =
-    meta(html, 'og:title', 'twitter:title') || decode(/<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1] ?? '')
+    metaContent(html, 'og:title', 'twitter:title') ||
+    decodeHtml(/<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1] ?? '')
   return {
     title,
-    description: meta(html, 'og:description', 'twitter:description', 'description'),
-    site: meta(html, 'og:site_name') || site,
-    image: await keepPicture(url, meta(html, 'og:image', 'og:image:url', 'twitter:image')),
+    description: metaContent(html, 'og:description', 'twitter:description', 'description'),
+    site: metaContent(html, 'og:site_name') || site,
+    image: await saveImage(url, metaContent(html, 'og:image', 'og:image:url', 'twitter:image')),
     at: Date.now(),
   }
 }
 
-// ---------- the card ----------
-
 export function LinkCards({ urls }: { urls: string[] }) {
   return (
     <>
-      {urls.slice(0, 3).map((u) => (
-        <LinkCard key={u} url={u} />
+      {urls.slice(0, 3).map((url) => (
+        <LinkCard key={url} url={url} />
       ))}
     </>
   )
@@ -183,7 +186,8 @@ export function LinkCards({ urls }: { urls: string[] }) {
 function LinkCard({ url }: { url: string }) {
   const { colors } = useTheme()
   const { always, setAlways } = useContext(Ctx)
-  const [p, setP] = useState<Preview | null | undefined>(cache ? (cache[url] ?? null) : undefined)
+  // undefined while the cache loads, null when there's no preview yet
+  const [preview, setPreview] = useState<Preview | null | undefined>(cache ? (cache[url] ?? null) : undefined)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const site = siteOf(url)
@@ -192,7 +196,7 @@ function LinkCard({ url }: { url: string }) {
     let live = true
     const refresh = () =>
       void loaded().then((all) => {
-        if (live) setP(all[url] ?? null)
+        if (live) setPreview(all[url] ?? null)
       })
     refresh()
     listeners.add(refresh)
@@ -202,20 +206,22 @@ function LinkCard({ url }: { url: string }) {
     }
   }, [url])
 
-  const go = async () => {
+  const load = async () => {
     setBusy(true)
     setError(null)
     try {
-      await keep(url, await fetchPreview(url))
+      await save(url, await fetchPreview(url))
     } catch (e) {
       setError(e instanceof Error && e.name !== 'AbortError' ? e.message : 'The page didn’t answer')
     } finally {
       setBusy(false)
     }
   }
+  // With "Always" on, fetch as soon as we know there's no cached preview. Only reacts to those two
+  // changes, not to busy/error, so a failed fetch isn't retried in a loop.
   useEffect(() => {
-    if (always && p === null && !busy && !error) void go()
-  }, [always, p]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (always && preview === null && !busy && !error) void load()
+  }, [always, preview])
 
   const ask = () =>
     Alert.alert(
@@ -227,10 +233,10 @@ function LinkCard({ url }: { url: string }) {
           text: 'Always',
           onPress: () => {
             setAlways(true)
-            void go()
+            void load()
           },
         },
-        { text: 'Show', onPress: () => void go() },
+        { text: 'Show', onPress: () => void load() },
       ],
     )
 
@@ -244,12 +250,12 @@ function LinkCard({ url }: { url: string }) {
     borderColor: colors.inkSurface2,
   }
 
-  if (p) {
+  if (preview) {
     return (
       <Press onPress={open} scale={0.98} style={frame}>
-        {p.image ? (
+        {preview.image ? (
           <Image
-            source={{ uri: p.image }}
+            source={{ uri: preview.image }}
             style={{ width: '100%', aspectRatio: 1.91, backgroundColor: colors.inkSurface2 }}
             resizeMode="cover"
           />
@@ -264,22 +270,22 @@ function LinkCard({ url }: { url: string }) {
               textTransform: 'uppercase',
             }}
           >
-            {p.site}
+            {preview.site}
           </Text>
-          {p.title ? (
+          {preview.title ? (
             <Text
               numberOfLines={2}
               style={{ fontFamily: fonts.serifMedium, fontSize: 16, lineHeight: 21, color: colors.paper }}
             >
-              {p.title}
+              {preview.title}
             </Text>
           ) : null}
-          {p.description ? (
+          {preview.description ? (
             <Text
               numberOfLines={2}
               style={{ fontFamily: fonts.sans, fontSize: 13, lineHeight: 18, color: colors.paperDim }}
             >
-              {p.description}
+              {preview.description}
             </Text>
           ) : null}
         </View>
@@ -298,7 +304,7 @@ function LinkCard({ url }: { url: string }) {
         </Text>
       </Press>
       <Press
-        onPress={busy ? undefined : error ? () => void go() : ask}
+        onPress={busy ? undefined : error ? () => void load() : ask}
         haptic
         style={[
           styles.row,

@@ -6,25 +6,24 @@ import { alpha, fonts, useTheme } from '../theme'
 import { Icon, NoteTypeIcon } from '../icons'
 import { fileUri } from '../store'
 
-export function ago(ts: number, now = Date.now()): string {
-  const m = Math.round((now - ts) / 60_000)
-  if (m < 1) return 'just now'
-  if (m < 60) return `${m} min ago`
-  const h = Math.round(m / 60)
-  if (h < 24) return `${h} h ago`
-  const d = Math.round(h / 24)
-  if (d < 30) return `${d} d ago`
-  return new Date(ts).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+export function ago(time: number, now = Date.now()): string {
+  const minutes = Math.round((now - time) / 60_000)
+  if (minutes < 1) return 'just now'
+  if (minutes < 60) return `${minutes} min ago`
+  const hours = Math.round(minutes / 60)
+  if (hours < 24) return `${hours} h ago`
+  const days = Math.round(hours / 24)
+  if (days < 30) return `${days} d ago`
+  return new Date(time).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
-// Memoised: rows only re-render when their own note changes.
 export const NoteRow = memo(function NoteRow({
   note,
   onOpen,
   outOfRead,
 }: {
   note: Note
-  onOpen: (n: Note) => void
+  onOpen: (note: Note) => void
   outOfRead?: boolean
 }) {
   const { colors } = useTheme()
@@ -32,7 +31,7 @@ export const NoteRow = memo(function NoteRow({
   const heading = kind === 'timeline' ? excerpt(note.body, 80) || note.title : note.title || 'Untitled'
   const sub = kind === 'timeline' ? note.title : excerpt(note.body)
   // Only pictures get a thumbnail (a PDF snapshot's mediaPath is not an image).
-  const pic =
+  const thumbnail =
     note.drawingPath ?? (note.mediaPath && !note.mediaPath.endsWith('.pdf') ? note.mediaPath : undefined)
   return (
     <Press
@@ -48,9 +47,9 @@ export const NoteRow = memo(function NoteRow({
         marginBottom: 8,
       }}
     >
-      {pic ? (
+      {thumbnail ? (
         <Image
-          source={{ uri: fileUri(pic) }}
+          source={{ uri: fileUri(thumbnail) }}
           style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: colors.ink }}
         />
       ) : (
@@ -85,9 +84,9 @@ export const NoteRow = memo(function NoteRow({
         </Text>
         {(note.tags.length > 0 || outOfRead) && (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 6 }}>
-            {note.tags.slice(0, 4).map((t) => (
+            {note.tags.slice(0, 4).map((tag) => (
               <Text
-                key={t}
+                key={tag}
                 style={{
                   fontFamily: fonts.mono,
                   fontSize: 11,
@@ -99,7 +98,7 @@ export const NoteRow = memo(function NoteRow({
                   overflow: 'hidden',
                 }}
               >
-                #{t}
+                #{tag}
               </Text>
             ))}
             {outOfRead && (

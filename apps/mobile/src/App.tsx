@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { Alert, BackHandler, Image, Modal, Pressable, Text, View } from 'react-native'
+import { Alert, BackHandler, Image, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
-import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
+import Animated from 'react-native-reanimated'
 import { StatusBar } from 'expo-status-bar'
 import * as SystemUI from 'expo-system-ui'
 import * as Haptics from 'expo-haptics'
@@ -29,20 +29,23 @@ import {
 } from '@grail/core'
 import { DataProvider, type Data } from './data'
 import { PreviewsProvider } from './linkpreview'
-import { ThemeProvider, alpha, palette, fonts, useTheme } from './theme'
-import { Icon, NoteTypeIcon } from './icons'
-import { IconButton, Press, Row, styles } from './ui'
-import { screenIn, screenOut, sheetIn } from './motion'
+import { ThemeProvider, palette, useTheme } from './theme'
+import { Icon } from './icons'
+import { IconButton } from './ui'
+import { screenIn, screenOut } from './motion'
 import { saveSnapshot, type SnapshotKind } from './snapshot'
 import { BrowseScreen } from './screens/Browse'
 import { ReadScreen } from './screens/Read'
 import { TagScreen, TagsScreen } from './screens/Tags'
 import { EditorScreen } from './screens/Editor'
 import { DrawScreen } from './screens/Draw'
-import { AboutScreen, LicencesScreen, SettingsScreen } from './screens/Settings'
-import { HomeScreen, WelcomeScreen } from './screens/Welcome'
+import { SettingsScreen } from './screens/Settings'
+import { AboutScreen, LicencesScreen } from './screens/About'
+import { WelcomeScreen } from './screens/Welcome'
+import { HomeScreen } from './screens/HomeFolder'
+import { TabBar, type Tab } from './TabBar'
+import { NewNoteButton, NewNoteSheet } from './NewNote'
 
-type Tab = 'browse' | 'read' | 'tags'
 
 type Route =
   | { name: 'editor'; id: string }
@@ -392,148 +395,4 @@ function confirmDelete(data: Data, note: Note, close: () => void) {
       ],
     )
   }
-}
-
-const TABS = [
-  { key: 'browse', label: 'Browse', Icon: Icon.library },
-  { key: 'read', label: 'Read', Icon: Icon.read },
-  { key: 'tags', label: 'Tags', Icon: Icon.hash },
-] as const
-
-function TabBar({ tab, haptics, onChange }: { tab: Tab; haptics: boolean; onChange: (tab: Tab) => void }) {
-  const { colors } = useTheme()
-  const insets = useSafeAreaInsets()
-  return (
-    <View
-      style={[
-        styles.row,
-        {
-          borderTopWidth: 1,
-          borderTopColor: alpha(colors.inkSurface2, 0.7),
-          backgroundColor: colors.ink,
-          paddingBottom: insets.bottom,
-          paddingTop: 6,
-        },
-      ]}
-    >
-      {TABS.map(({ key, label, Icon: TabIcon }) => {
-        const active = tab === key
-        const color = active ? colors.accentLight : colors.paperDimmer
-        return (
-          <Pressable
-            key={key}
-            onPress={() => {
-              if (haptics && !active) void Haptics.selectionAsync()
-              onChange(key)
-            }}
-            style={{ flex: 1, alignItems: 'center', paddingBottom: 6 }}
-          >
-            <View
-              style={{
-                width: 60,
-                height: 32,
-                borderRadius: 16,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: active ? alpha(colors.accent, 0.16) : 'transparent',
-              }}
-            >
-              <TabIcon color={color} size={22} />
-            </View>
-            <Text style={{ fontFamily: fonts.sansMedium, fontSize: 11.5, marginTop: 3, color }}>{label}</Text>
-          </Pressable>
-        )
-      })}
-    </View>
-  )
-}
-
-function NewNoteButton({ onPress }: { onPress: () => void }) {
-  const { colors } = useTheme()
-  return (
-    <Press
-      onPress={onPress}
-      haptic
-      scale={0.95}
-      accessibilityLabel="Create"
-      style={{
-        position: 'absolute',
-        right: 20,
-        bottom: 20,
-        width: 64,
-        height: 64,
-        borderRadius: 22,
-        backgroundColor: colors.accent,
-        alignItems: 'center',
-        justifyContent: 'center',
-        elevation: 8,
-        shadowColor: colors.accent,
-        shadowOpacity: 0.5,
-        shadowRadius: 16,
-        shadowOffset: { width: 0, height: 8 },
-      }}
-    >
-      <Icon.plus color={colors.onAccent} size={28} strokeWidth={2} />
-    </Press>
-  )
-}
-
-const NOTE_TYPES = [
-  { type: 'text', label: 'Fragment', hint: 'Write — titled with the date and time' },
-  { type: 'drawing', label: 'Drawing', hint: 'Sketch a map, a diagram, a face' },
-  { type: 'media', label: 'Image', hint: 'Keep a reference picture' },
-] as const
-
-function NewNoteSheet({
-  visible,
-  onClose,
-  onPick,
-}: {
-  visible: boolean
-  onClose: () => void
-  onPick: (type: NoteType) => void
-}) {
-  const { colors } = useTheme()
-  const insets = useSafeAreaInsets()
-  return (
-    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
-      <Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(120)} style={{ flex: 1 }}>
-        <Pressable
-          onPress={onClose}
-          style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' }}
-        >
-          <Animated.View
-            entering={sheetIn}
-            style={{
-              backgroundColor: colors.inkSurface,
-              borderTopLeftRadius: 28,
-              borderTopRightRadius: 28,
-              paddingTop: 10,
-              paddingBottom: insets.bottom + 12,
-            }}
-          >
-            <View
-              style={{
-                alignSelf: 'center',
-                width: 40,
-                height: 4,
-                borderRadius: 2,
-                backgroundColor: colors.inkSurface2,
-                marginBottom: 8,
-              }}
-            />
-            {NOTE_TYPES.map(({ type, label, hint }) => (
-              <Row
-                key={type}
-                icon={<NoteTypeIcon type={type} color={colors.accentLight} size={22} />}
-                title={label}
-                hint={hint}
-                onPress={() => onPick(type)}
-              />
-            ))}
-          </Animated.View>
-        </Pressable>
-      </Animated.View>
-    </Modal>
-  )
 }

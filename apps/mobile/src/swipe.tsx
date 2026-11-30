@@ -1,6 +1,6 @@
-// Swipe a row: left to delete (the caller asks first), right to detach it.
-// The row follows the finger; past the threshold a light tick says "let go
-// now". Vertical scrolling is untouched: the swipe only starts sideways.
+// A list row that can be swiped left (delete) or right (move). The row follows the finger, and a
+// light haptic tick marks the point past which letting go triggers the action. The gesture only
+// starts on a sideways movement, so vertical scrolling still works.
 
 import type { ReactNode } from 'react'
 import { Text, View } from 'react-native'
@@ -9,10 +9,11 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler'
 import { scheduleOnRN } from 'react-native-worklets'
 import * as Haptics from 'expo-haptics'
 import { EASE_OUT } from './motion'
-import { alpha, fonts, useTheme } from './theme'
+import { fonts, useTheme } from './theme'
 import { Icon } from './icons'
 
-const T = 96
+/** How far (px) the row has to be dragged before letting go triggers the action. */
+const THRESHOLD = 96
 
 const tick = () => {
   void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
@@ -30,7 +31,8 @@ export function SwipeRow({
   rightLabel?: string
 }) {
   const { colors } = useTheme()
-  const x = useSharedValue(0)
+  const offset = useSharedValue(0)
+  // -1 or 1 once the row is dragged past the threshold to the left or right, otherwise 0.
   const armed = useSharedValue(0)
   const canRight = !!onRight
 
@@ -39,31 +41,36 @@ export function SwipeRow({
     failOffsetY: [-12, 12],
     onUpdate: (e) => {
       'worklet'
+      // Without a right action, the row only gives a little when dragged right.
       const dx = canRight ? e.translationX : Math.min(e.translationX, 24)
-      x.value = dx
-      const a = dx < -T ? -1 : dx > T ? 1 : 0
-      if (a !== armed.value) {
-        armed.value = a
-        if (a !== 0) scheduleOnRN(tick)
+      offset.value = dx
+      const direction = dx < -THRESHOLD ? -1 : dx > THRESHOLD ? 1 : 0
+      if (direction !== armed.value) {
+        armed.value = direction
+        if (direction !== 0) scheduleOnRN(tick)
       }
     },
     onDeactivate: () => {
       'worklet'
-      const a = armed.value
+      const direction = armed.value
       armed.value = 0
-      x.value = withTiming(0, { duration: 180, easing: EASE_OUT })
-      if (a === -1) scheduleOnRN(onLeft)
-      else if (a === 1 && onRight) scheduleOnRN(onRight)
+      offset.value = withTiming(0, { duration: 180, easing: EASE_OUT })
+      if (direction === -1) scheduleOnRN(onLeft)
+      else if (direction === 1 && onRight) scheduleOnRN(onRight)
     },
     onFinalize: () => {
       'worklet'
-      if (x.value !== 0) x.value = withTiming(0, { duration: 180, easing: EASE_OUT })
+      if (offset.value !== 0) offset.value = withTiming(0, { duration: 180, easing: EASE_OUT })
     },
   })
 
-  const row = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }))
-  const del = useAnimatedStyle(() => ({ opacity: interpolate(-x.value, [16, T], [0, 1], 'clamp') }))
-  const move = useAnimatedStyle(() => ({ opacity: interpolate(x.value, [16, T], [0, 1], 'clamp') }))
+  const rowStyle = useAnimatedStyle(() => ({ transform: [{ translateX: offset.value }] }))
+  const deleteLabelStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(-offset.value, [16, THRESHOLD], [0, 1], 'clamp'),
+  }))
+  const moveLabelStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(offset.value, [16, THRESHOLD], [0, 1], 'clamp'),
+  }))
 
   return (
     <View>
@@ -77,7 +84,7 @@ export function SwipeRow({
             justifyContent: 'center',
             alignItems: 'flex-end',
           },
-          del,
+          deleteLabelStyle,
         ]}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -87,7 +94,10 @@ export function SwipeRow({
       </Animated.View>
       {canRight && (
         <Animated.View
-          style={[{ position: 'absolute', left: 6, top: 0, bottom: 0, justifyContent: 'center' }, move]}
+          style={[
+            { position: 'absolute', left: 6, top: 0, bottom: 0, justifyContent: 'center' },
+            moveLabelStyle,
+          ]}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Icon.chapters color={colors.accentLight} size={20} />
@@ -98,7 +108,7 @@ export function SwipeRow({
         </Animated.View>
       )}
       <GestureDetector gesture={pan}>
-        <Animated.View style={[row, { backgroundColor: alpha(colors.ink, 1) }]}>{children}</Animated.View>
+        <Animated.View style={[rowStyle, { backgroundColor: colors.ink }]}>{children}</Animated.View>
       </GestureDetector>
     </View>
   )

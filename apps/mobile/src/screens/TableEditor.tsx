@@ -1,7 +1,7 @@
-// A table inside a note, edited as a grid of cells and stored as an ordinary Markdown table.
-// Adding or removing a row or column animates over 0.18 s, without bounce.
+// A table inside a note, edited as a grid of cells and saved as an ordinary markdown table.
+// Rows and columns fade in and out over 180 ms when added or removed.
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Alert, ScrollView, Text, TextInput, View } from 'react-native'
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated'
 import { Press, styles } from '../ui'
@@ -9,13 +9,15 @@ import { alpha, fonts, useTheme } from '../theme'
 import { Icon } from '../icons'
 import { EASE_IN, EASE_OUT } from '../motion'
 
-const T = 180
-const appear = FadeIn.duration(T).easing(EASE_OUT)
-const vanish = FadeOut.duration(T).easing(EASE_IN)
-const glide = LinearTransition.duration(T).easing(EASE_OUT)
+const DURATION = 180
+const enter = FadeIn.duration(DURATION).easing(EASE_OUT)
+const exit = FadeOut.duration(DURATION).easing(EASE_IN)
+const layout = LinearTransition.duration(DURATION).easing(EASE_OUT)
 
-let seq = 0
-const key = () => `k${++seq}`
+// React keys for rows and columns. They stay with a row or column when another one is removed,
+// so the right one animates out.
+let lastKey = 0
+const newKey = () => `k${++lastKey}`
 
 export function TableEditor({
   rows,
@@ -29,39 +31,44 @@ export function TableEditor({
   autoFocus?: boolean
 }) {
   const { colors, bodyFont } = useTheme()
-  const cols = rows[0]?.length ?? 0
-  // Stable identities for rows and columns, so the right one animates in or out.
-  const [rowKeys, setRowKeys] = useState(() => rows.map(key))
-  const [colKeys, setColKeys] = useState(() => (rows[0] ?? []).map(key))
-  if (rowKeys.length !== rows.length) setRowKeys(rows.map((_, i) => rowKeys[i] ?? key()))
-  if (colKeys.length !== cols) setColKeys(Array.from({ length: cols }, (_, i) => colKeys[i] ?? key()))
-  const [focus, setFocus] = useState<{ r: number; c: number } | null>(null)
-
-  const setCell = (r: number, ci: number, v: string) =>
-    onChange(rows.map((row, i) => (i === r ? row.map((x, j) => (j === ci ? v : x)) : row)))
-  const addRow = () => {
-    setRowKeys([...rowKeys, key()])
-    onChange([...rows, Array(cols).fill('')])
+  const columnCount = rows[0]?.length ?? 0
+  const [rowKeys, setRowKeys] = useState(() => rows.map(newKey))
+  const [columnKeys, setColumnKeys] = useState(() => (rows[0] ?? []).map(newKey))
+  // If `rows` changes size from outside, grow or shrink the key lists to match.
+  if (rowKeys.length !== rows.length) setRowKeys(rows.map((_, i) => rowKeys[i] ?? newKey()))
+  if (columnKeys.length !== columnCount) {
+    setColumnKeys(Array.from({ length: columnCount }, (_, i) => columnKeys[i] ?? newKey()))
   }
-  const addCol = () => {
-    setColKeys([...colKeys, key()])
+  const [focused, setFocused] = useState<{ row: number; column: number } | null>(null)
+
+  const setCell = (rowIndex: number, columnIndex: number, value: string) =>
+    onChange(
+      rows.map((row, r) => (r === rowIndex ? row.map((cell, c) => (c === columnIndex ? value : cell)) : row)),
+    )
+  const addRow = () => {
+    setRowKeys([...rowKeys, newKey()])
+    onChange([...rows, Array(columnCount).fill('')])
+  }
+  const addColumn = () => {
+    setColumnKeys([...columnKeys, newKey()])
     onChange(rows.map((row) => [...row, '']))
   }
-  const delRow = (r: number) => {
+  // A table keeps at least a header row, one body row and one column.
+  const removeRow = (rowIndex: number) => {
     if (rows.length <= 2) return
-    setRowKeys(rowKeys.filter((_, i) => i !== r))
-    setFocus(null)
-    onChange(rows.filter((_, i) => i !== r))
+    setRowKeys(rowKeys.filter((_, i) => i !== rowIndex))
+    setFocused(null)
+    onChange(rows.filter((_, i) => i !== rowIndex))
   }
-  const delCol = (ci: number) => {
-    if (cols <= 1) return
-    setColKeys(colKeys.filter((_, i) => i !== ci))
-    setFocus(null)
-    onChange(rows.map((row) => row.filter((_, j) => j !== ci)))
+  const removeColumn = (columnIndex: number) => {
+    if (columnCount <= 1) return
+    setColumnKeys(columnKeys.filter((_, i) => i !== columnIndex))
+    setFocused(null)
+    onChange(rows.map((row) => row.filter((_, i) => i !== columnIndex)))
   }
-  const remove = () => {
-    const filled = rows.some((r) => r.some((x) => x.trim()))
-    if (!filled) {
+  const removeTable = () => {
+    const empty = rows.every((row) => row.every((cell) => !cell.trim()))
+    if (empty) {
       onRemove()
       return
     }
@@ -71,17 +78,115 @@ export function TableEditor({
     ])
   }
 
-  const Chip = ({
-    label,
-    icon,
-    onPress,
-    disabled,
-  }: {
-    label: string
-    icon: React.ReactNode
-    onPress: () => void
-    disabled?: boolean
-  }) => (
+  return (
+    <Animated.View layout={layout} style={{ marginVertical: 10 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        <Animated.View
+          layout={layout}
+          style={{ borderRadius: 12, borderWidth: 1, borderColor: colors.inkSurface2, overflow: 'hidden' }}
+        >
+          {rows.map((row, rowIndex) => (
+            <Animated.View
+              key={rowKeys[rowIndex] ?? rowIndex}
+              entering={enter}
+              exiting={exit}
+              layout={layout}
+              style={{
+                flexDirection: 'row',
+                backgroundColor: rowIndex === 0 ? colors.inkSurface : 'transparent',
+                borderTopWidth: rowIndex ? 1 : 0,
+                borderTopColor: colors.inkSurface2,
+              }}
+            >
+              {row.map((cell, columnIndex) => {
+                const isFocused = focused?.row === rowIndex && focused?.column === columnIndex
+                const isHeader = rowIndex === 0
+                return (
+                  <Animated.View
+                    key={columnKeys[columnIndex] ?? columnIndex}
+                    entering={enter}
+                    exiting={exit}
+                    layout={layout}
+                    style={{
+                      width: 132,
+                      borderLeftWidth: columnIndex ? 1 : 0,
+                      borderLeftColor: colors.inkSurface2,
+                      backgroundColor: isFocused ? alpha(colors.accent, 0.1) : 'transparent',
+                    }}
+                  >
+                    <TextInput
+                      value={cell}
+                      onChangeText={(value) => setCell(rowIndex, columnIndex, value)}
+                      onFocus={() => setFocused({ row: rowIndex, column: columnIndex })}
+                      autoFocus={autoFocus && rowIndex === 0 && columnIndex === 0}
+                      placeholder={isHeader ? `Heading ${columnIndex + 1}` : ''}
+                      placeholderTextColor={alpha(colors.paperDimmer, 0.7)}
+                      selectionColor={alpha(colors.accentLight, 0.5)}
+                      multiline
+                      style={{
+                        fontFamily: isHeader ? fonts.serifMedium : bodyFont,
+                        fontSize: 16,
+                        lineHeight: 22,
+                        color: colors.paper,
+                        paddingHorizontal: 10,
+                        paddingVertical: 8,
+                        minHeight: 40,
+                      }}
+                    />
+                  </Animated.View>
+                )
+              })}
+            </Animated.View>
+          ))}
+        </Animated.View>
+      </ScrollView>
+      <Animated.View layout={layout} style={[styles.row, { gap: 6, marginTop: 8, flexWrap: 'wrap' }]}>
+        <TableButton label="row" icon={<Icon.plus size={14} color={colors.accentLight} />} onPress={addRow} />
+        <TableButton
+          label="column"
+          icon={<Icon.plus size={14} color={colors.accentLight} />}
+          onPress={addColumn}
+        />
+        {focused && focused.row > 0 && (
+          <TableButton
+            label="row"
+            icon={<Icon.minus size={14} color={colors.paperDim} />}
+            onPress={() => removeRow(focused.row)}
+            disabled={rows.length <= 2}
+          />
+        )}
+        {focused && (
+          <TableButton
+            label="column"
+            icon={<Icon.minus size={14} color={colors.paperDim} />}
+            onPress={() => removeColumn(focused.column)}
+            disabled={columnCount <= 1}
+          />
+        )}
+        <View style={{ flex: 1 }} />
+        <TableButton
+          label="remove"
+          icon={<Icon.trash size={14} color={colors.paperDim} />}
+          onPress={removeTable}
+        />
+      </Animated.View>
+    </Animated.View>
+  )
+}
+
+function TableButton({
+  label,
+  icon,
+  onPress,
+  disabled,
+}: {
+  label: string
+  icon: ReactNode
+  onPress: () => void
+  disabled?: boolean
+}) {
+  const { colors } = useTheme()
+  return (
     <Press
       onPress={onPress}
       disabled={disabled}
@@ -101,91 +206,5 @@ export function TableEditor({
       {icon}
       <Text style={{ fontFamily: fonts.sansMedium, fontSize: 12.5, color: colors.paperDim }}>{label}</Text>
     </Press>
-  )
-
-  return (
-    <Animated.View layout={glide} style={{ marginVertical: 10 }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        <Animated.View
-          layout={glide}
-          style={{ borderRadius: 12, borderWidth: 1, borderColor: colors.inkSurface2, overflow: 'hidden' }}
-        >
-          {rows.map((row, r) => (
-            <Animated.View
-              key={rowKeys[r] ?? r}
-              entering={appear}
-              exiting={vanish}
-              layout={glide}
-              style={{
-                flexDirection: 'row',
-                backgroundColor: r === 0 ? colors.inkSurface : 'transparent',
-                borderTopWidth: r ? 1 : 0,
-                borderTopColor: colors.inkSurface2,
-              }}
-            >
-              {row.map((cell, ci) => {
-                const on = focus?.r === r && focus?.c === ci
-                return (
-                  <Animated.View
-                    key={colKeys[ci] ?? ci}
-                    entering={appear}
-                    exiting={vanish}
-                    layout={glide}
-                    style={{
-                      width: 132,
-                      borderLeftWidth: ci ? 1 : 0,
-                      borderLeftColor: colors.inkSurface2,
-                      backgroundColor: on ? alpha(colors.accent, 0.1) : 'transparent',
-                    }}
-                  >
-                    <TextInput
-                      value={cell}
-                      onChangeText={(v) => setCell(r, ci, v)}
-                      onFocus={() => setFocus({ r, c: ci })}
-                      autoFocus={autoFocus && r === 0 && ci === 0}
-                      placeholder={r === 0 ? `Heading ${ci + 1}` : ''}
-                      placeholderTextColor={alpha(colors.paperDimmer, 0.7)}
-                      selectionColor={alpha(colors.accentLight, 0.5)}
-                      multiline
-                      style={{
-                        fontFamily: r === 0 ? fonts.serifMedium : bodyFont,
-                        fontSize: 16,
-                        lineHeight: 22,
-                        color: colors.paper,
-                        paddingHorizontal: 10,
-                        paddingVertical: 8,
-                        minHeight: 40,
-                      }}
-                    />
-                  </Animated.View>
-                )
-              })}
-            </Animated.View>
-          ))}
-        </Animated.View>
-      </ScrollView>
-      <Animated.View layout={glide} style={[styles.row, { gap: 6, marginTop: 8, flexWrap: 'wrap' }]}>
-        <Chip label="row" icon={<Icon.plus size={14} color={colors.accentLight} />} onPress={addRow} />
-        <Chip label="column" icon={<Icon.plus size={14} color={colors.accentLight} />} onPress={addCol} />
-        {focus && focus.r > 0 && (
-          <Chip
-            label="row"
-            icon={<Icon.minus size={14} color={colors.paperDim} />}
-            onPress={() => delRow(focus.r)}
-            disabled={rows.length <= 2}
-          />
-        )}
-        {focus && (
-          <Chip
-            label="column"
-            icon={<Icon.minus size={14} color={colors.paperDim} />}
-            onPress={() => delCol(focus.c)}
-            disabled={cols <= 1}
-          />
-        )}
-        <View style={{ flex: 1 }} />
-        <Chip label="remove" icon={<Icon.trash size={14} color={colors.paperDim} />} onPress={remove} />
-      </Animated.View>
-    </Animated.View>
   )
 }

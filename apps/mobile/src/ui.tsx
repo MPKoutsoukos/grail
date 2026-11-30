@@ -1,8 +1,8 @@
-// Shared building blocks. Every press springs a little (Reanimated, on the UI
-// thread), every list is virtualised, and nothing animates on the JS thread.
+// Shared UI components. Press animations run on the UI thread via Reanimated.
 
 import type { ReactNode } from 'react'
 import {
+  Modal,
   Pressable,
   StyleSheet,
   Text,
@@ -10,11 +10,10 @@ import {
   View,
   type PressableProps,
   type StyleProp,
-  type TextInputProps,
   type ViewStyle,
 } from 'react-native'
-import Animated, { useAnimatedStyle, useSharedValue, FadeIn } from 'react-native-reanimated'
-import { pressDown, pressUp } from './motion'
+import Animated, { useAnimatedStyle, useSharedValue, FadeIn, FadeOut } from 'react-native-reanimated'
+import { pressDown, pressUp, sheetIn } from './motion'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import { alpha, fonts, useTheme } from './theme'
@@ -35,24 +34,24 @@ export function Press({
   haptic?: boolean
   scale?: number
 }) {
-  const s = useSharedValue(1)
-  const anim = useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }))
+  const pressScale = useSharedValue(1)
+  const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: pressScale.value }] }))
   return (
     <APressable
       {...rest}
       onPressIn={(e) => {
-        s.value = pressDown(scale)
+        pressScale.value = pressDown(scale)
         rest.onPressIn?.(e)
       }}
       onPressOut={(e) => {
-        s.value = pressUp()
+        pressScale.value = pressUp()
         rest.onPressOut?.(e)
       }}
       onPress={(e) => {
         if (haptic) void Haptics.selectionAsync()
         rest.onPress?.(e)
       }}
-      style={[style, anim]}
+      style={[style, pressStyle]}
     >
       {children}
     </APressable>
@@ -220,26 +219,6 @@ export function Divider() {
   )
 }
 
-export function Field({ style, mono, ...p }: TextInputProps & { mono?: boolean }) {
-  const { colors } = useTheme()
-  return (
-    <TextInput
-      placeholderTextColor={colors.paperDimmer}
-      selectionColor={alpha(colors.accentLight, 0.5)}
-      {...p}
-      style={[
-        styles.field,
-        {
-          color: colors.paper,
-          backgroundColor: colors.inkSurface,
-          fontFamily: mono ? fonts.mono : fonts.sans,
-        },
-        style,
-      ]}
-    />
-  )
-}
-
 export function SearchField({
   value,
   onChange,
@@ -350,6 +329,38 @@ export function Empty({ icon, title, children }: { icon: ReactNode; title: strin
   )
 }
 
+/** Bottom sheet over a dimmed backdrop; tapping the backdrop closes it. */
+export function Sheet({
+  visible,
+  onClose,
+  title,
+  children,
+}: {
+  visible: boolean
+  onClose: () => void
+  title?: string
+  children: ReactNode
+}) {
+  const { colors } = useTheme()
+  const insets = useSafeAreaInsets()
+  return (
+    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
+      <Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(120)} style={{ flex: 1 }}>
+        <Pressable onPress={onClose} style={styles.backdrop}>
+          <Animated.View
+            entering={sheetIn}
+            style={[styles.sheet, { backgroundColor: colors.inkSurface, paddingBottom: insets.bottom + 12 }]}
+          >
+            <View style={[styles.handle, { backgroundColor: colors.inkSurface2 }]} />
+            {title ? <Eyebrow style={{ paddingHorizontal: 16, paddingBottom: 4 }}>{title}</Eyebrow> : null}
+            {children}
+          </Animated.View>
+        </Pressable>
+      </Animated.View>
+    </Modal>
+  )
+}
+
 export const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingBottom: 8 },
@@ -361,7 +372,6 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
-  field: { borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15.5 },
   search: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -380,4 +390,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 18,
   },
   page: { paddingHorizontal: 16 },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' },
+  sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 10 },
+  handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, marginBottom: 8 },
 })

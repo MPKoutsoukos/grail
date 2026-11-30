@@ -1,5 +1,5 @@
 // The phone's home: plain files in a folder, the same layout as on desktop. The folder is either
-// grail's own (inside the app's private storage) or one the person picked with Android's folder
+// grail's own (inside the app's private storage) or one the user picked with Android's folder
 // picker, a new one or one that already has their notes. Android then grants grail that folder
 // only, kept across restarts; no storage permission is needed.
 //
@@ -51,7 +51,7 @@ export function saveFolder(folder: HomeFolder) {
   writeConfig({ folder, welcomed: true })
 }
 
-/** Android's folder picker. Resolves to null if the person backs out. */
+/** Android's folder picker. Resolves to null if the user backs out. */
 export async function pickFolder(): Promise<HomeFolder | null> {
   try {
     const dir = await Directory.pickDirectoryAsync()
@@ -69,11 +69,11 @@ export function folderLabel(folder: HomeFolder): { title: string; detail: string
       detail: 'Inside the app on this phone. Uninstalling grail deletes it.',
     }
   try {
-    const u = folder.uri.replace(/\/$/, '')
-    const tree = decodeURIComponent(u.slice(u.indexOf('/tree/') + 6).split('/')[0])
+    const treeUri = folder.uri.replace(/\/$/, '')
+    const tree = decodeURIComponent(treeUri.slice(treeUri.indexOf('/tree/') + 6).split('/')[0])
     const [vol, ...rest] = tree.split(':')
     const path = rest.join(':')
-    if (u.includes('com.android.externalstorage.documents')) {
+    if (treeUri.includes('com.android.externalstorage.documents')) {
       return {
         title: path || (vol === 'primary' ? 'Phone storage' : 'SD card'),
         detail: vol === 'primary' ? 'In this phone’s storage' : 'On the SD card',
@@ -85,7 +85,7 @@ export function folderLabel(folder: HomeFolder): { title: string; detail: string
   }
 }
 
-// ---------------------------------------------------------------- backings ---
+// Backings: the file operations for each kind of folder.
 
 interface Backing extends FileStore {
   /** A file's URI, for <Image> to load natively (no base64 through JS). */
@@ -125,8 +125,8 @@ function appBacking(): Backing {
       await writeSwap(dir, name, data)
     },
     async remove(name) {
-      const f = file(name)
-      if (f.exists) f.delete()
+      const entry = file(name)
+      if (entry.exists) entry.delete()
     },
     async readText(name) {
       return file(name).text()
@@ -135,8 +135,8 @@ function appBacking(): Backing {
       await writeSwap(dir, name, data)
     },
     async stat(name) {
-      const f = file(name)
-      return f.exists ? { size: f.size, mtime: f.lastModified ?? 0 } : null
+      const entry = file(name)
+      return entry.exists ? { size: entry.size, mtime: entry.lastModified ?? 0 } : null
     },
   }
 }
@@ -152,11 +152,11 @@ function folderBacking(uri: string): Backing {
     index.clear()
     const entries = dir.list()
     const names = dir.info().files ?? []
-    entries.forEach((e, i) => {
-      if (!(e instanceof File)) return
+    entries.forEach((entry, i) => {
+      if (!(entry instanceof File)) return
       // The provider's display names come in the same order as the entries; the URI is the fallback.
-      const name = names.length === entries.length ? names[i] : decodeURIComponent(e.uri).split('/').pop()
-      if (name) index.set(name, e)
+      const name = names.length === entries.length ? names[i] : decodeURIComponent(entry.uri).split('/').pop()
+      if (name) index.set(name, entry)
     })
   }
   const get = (name: string) => {
@@ -165,24 +165,24 @@ function folderBacking(uri: string): Backing {
   }
   const create = (name: string) => {
     // octet-stream: the provider keeps the name exactly as given (no ".txt" added).
-    const f = dir.createFile(name, 'application/octet-stream')
-    index.set(name, f)
-    return f
+    const created = dir.createFile(name, 'application/octet-stream')
+    index.set(name, created)
+    return created
   }
   const put = async (name: string, data: Uint8Array | string) => {
     const size = typeof data === 'string' ? new TextEncoder().encode(data).length : data.length
-    let f = get(name)
-    if (f) {
-      await f.write(data as Uint8Array)
+    let target = get(name)
+    if (target) {
+      await target.write(data as Uint8Array)
       // Some providers don't cut a file short when rewriting it: then start the file afresh.
-      if (f.size > size) {
-        f.delete()
-        f = create(name)
-        await f.write(data as Uint8Array)
+      if (target.size > size) {
+        target.delete()
+        target = create(name)
+        await target.write(data as Uint8Array)
       }
     } else {
-      f = create(name)
-      await f.write(data as Uint8Array)
+      target = create(name)
+      await target.write(data as Uint8Array)
     }
   }
   refresh()
@@ -194,18 +194,18 @@ function folderBacking(uri: string): Backing {
       return [...index.keys()]
     },
     async read(name) {
-      const f = get(name)
-      if (!f) throw new Error(`not found: ${name}`)
-      return f.bytes()
+      const entry = get(name)
+      if (!entry) throw new Error(`not found: ${name}`)
+      return entry.bytes()
     },
     async write(name, data) {
       await put(name, data)
     },
     async remove(name) {
-      const f = get(name)
-      if (f) {
+      const entry = get(name)
+      if (entry) {
         try {
-          f.delete()
+          entry.delete()
         } catch {
           /* gone */
         }
@@ -213,16 +213,16 @@ function folderBacking(uri: string): Backing {
       }
     },
     async readText(name) {
-      const f = get(name)
-      if (!f) throw new Error(`not found: ${name}`)
-      return f.text()
+      const entry = get(name)
+      if (!entry) throw new Error(`not found: ${name}`)
+      return entry.text()
     },
     async writeText(name, data) {
       await put(name, data)
     },
     async stat(name) {
-      const f = get(name)
-      return f ? { size: f.size, mtime: f.lastModified ?? 0 } : null
+      const entry = get(name)
+      return entry ? { size: entry.size, mtime: entry.lastModified ?? 0 } : null
     },
   }
 }
@@ -239,9 +239,9 @@ export function deviceStore(folder: HomeFolder): FileStore {
 export async function countNotes(store: FileStore): Promise<{ notes: number; plain: number }> {
   const names = (await store.list()).filter((n) => n.endsWith('.md') && isHomeFile(n))
   let plain = 0
-  for (const n of names) {
+  for (const name of names) {
     try {
-      const head = store.readText ? (await store.readText(n)).slice(0, 8) : ''
+      const head = store.readText ? (await store.readText(name)).slice(0, 8) : ''
       if (!/^﻿?---/.test(head)) plain++
     } catch {
       /* unreadable: not counted as plain */
@@ -254,9 +254,9 @@ export async function countNotes(store: FileStore): Promise<{ notes: number; pla
 export async function copyHome(from: FileStore, to: FileStore): Promise<number> {
   const have = new Set(await to.list())
   let copied = 0
-  for (const n of (await from.list()).filter(isHomeFile)) {
-    if (have.has(n)) continue
-    await to.write(n, await from.read(n))
+  for (const name of (await from.list()).filter(isHomeFile)) {
+    if (have.has(name)) continue
+    await to.write(name, await from.read(name))
     copied++
   }
   return copied
@@ -274,10 +274,10 @@ export function fileUri(name: string): string {
 export async function openInViewer(name: string, mime: string): Promise<boolean> {
   try {
     const { startActivityAsync } = await import('expo-intent-launcher')
-    const f = current?.file(name)
-    if (!f) return false
+    const entry = current?.file(name)
+    if (!entry) return false
     await startActivityAsync('android.intent.action.VIEW', {
-      data: f.contentUri,
+      data: entry.contentUri,
       type: mime,
       flags: 1 /* FLAG_GRANT_READ_URI_PERMISSION */,
     })
@@ -290,11 +290,11 @@ export async function openInViewer(name: string, mime: string): Promise<boolean>
 /** A home image as a data URI (for HTML → PDF). */
 export async function imageDataUri(name: string): Promise<string | null> {
   try {
-    const f = current?.file(name)
-    if (!f) return null
+    const entry = current?.file(name)
+    if (!entry) return null
     const ext = name.slice(name.lastIndexOf('.') + 1).toLowerCase()
     const mime = ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' : `image/${ext}`
-    return `data:${mime};base64,${await f.base64()}`
+    return `data:${mime};base64,${await entry.base64()}`
   } catch {
     return null
   }

@@ -20,16 +20,19 @@ export function TagsScreen({
   header,
 }: {
   notes: Note[]
-  onOpen: (n: Note) => void
+  onOpen: (note: Note) => void
   onOpenTag: (tag: string) => void
   header: React.ReactNode
 }) {
   const { colors } = useTheme()
-  const [q, setQ] = useState('')
-  const cats = useMemo(() => collectCategories(notes), [notes])
-  const max = Math.max(1, ...cats.map((x) => x.count))
-  const active = isQueryActive(q)
-  const results = useMemo(() => (active ? notes.filter((n) => matchesQuery(n, q)) : []), [notes, q, active])
+  const [query, setQuery] = useState('')
+  const tags = useMemo(() => collectCategories(notes), [notes])
+  const maxCount = Math.max(1, ...tags.map((tag) => tag.count))
+  const searching = isQueryActive(query)
+  const results = useMemo(
+    () => (searching ? notes.filter((note) => matchesQuery(note, query)) : []),
+    [notes, query, searching],
+  )
   const renderNote = useCallback(
     ({ item }: { item: Note }) => <NoteRow note={item} onOpen={onOpen} />,
     [onOpen],
@@ -37,49 +40,30 @@ export function TagsScreen({
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.ink }}>
-      <Header title="Tags" sub={`${cats.length} in use`} right={header} />
+      <Header title="Tags" sub={`${tags.length} in use`} right={header} />
       <View style={{ paddingHorizontal: 16, marginBottom: 12 }}>
-        <SearchField value={q} onChange={setQ} placeholder="#npcs #lore -#draft  OR  words" mono />
+        <SearchField value={query} onChange={setQuery} placeholder="#npcs #lore -#draft  OR  words" mono />
       </View>
-      {active ? (
+      {searching ? (
         <FlatList
           data={results}
-          keyExtractor={(n) => n.id}
+          keyExtractor={(note) => note.id}
           renderItem={renderNote}
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 140 }}
           ListEmptyComponent={<Empty icon={<Icon.search color={colors.accentLight} />} title="No matches" />}
         />
       ) : (
         <FlatList
-          data={cats}
-          keyExtractor={(x) => x.name}
+          data={tags}
+          keyExtractor={(tag) => tag.name}
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 140, gap: 8 }}
           renderItem={({ item }) => (
-            <Press
+            <TagRow
+              name={item.name}
+              count={item.count}
+              share={item.count / maxCount}
               onPress={() => onOpenTag(item.name)}
-              scale={0.985}
-              style={{ borderRadius: 18, overflow: 'hidden', backgroundColor: colors.inkSurface }}
-            >
-              <View
-                style={{
-                  position: 'absolute',
-                  left: 0,
-                  top: 0,
-                  bottom: 0,
-                  width: `${(item.count / max) * 100}%`,
-                  backgroundColor: alpha(colors.accent, 0.12),
-                }}
-              />
-              <View style={[styles.row, { paddingHorizontal: 16, paddingVertical: 15, gap: 12 }]}>
-                <Icon.hash color={colors.accentLight} size={18} />
-                <Text style={{ flex: 1, fontFamily: fonts.sans, fontSize: 16, color: colors.paper }}>
-                  {item.name}
-                </Text>
-                <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: colors.paperDimmer }}>
-                  {item.count}
-                </Text>
-              </View>
-            </Press>
+            />
           )}
           ListEmptyComponent={
             <Empty icon={<Icon.hash color={colors.accentLight} />} title="No tags yet">
@@ -89,6 +73,44 @@ export function TagsScreen({
         />
       )}
     </View>
+  )
+}
+
+/** One tag, with a bar behind it showing how many notes it has compared to the biggest tag. */
+function TagRow({
+  name,
+  count,
+  share,
+  onPress,
+}: {
+  name: string
+  count: number
+  share: number
+  onPress: () => void
+}) {
+  const { colors } = useTheme()
+  return (
+    <Press
+      onPress={onPress}
+      scale={0.985}
+      style={{ borderRadius: 18, overflow: 'hidden', backgroundColor: colors.inkSurface }}
+    >
+      <View
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          bottom: 0,
+          width: `${share * 100}%`,
+          backgroundColor: alpha(colors.accent, 0.12),
+        }}
+      />
+      <View style={[styles.row, { paddingHorizontal: 16, paddingVertical: 15, gap: 12 }]}>
+        <Icon.hash color={colors.accentLight} size={18} />
+        <Text style={{ flex: 1, fontFamily: fonts.sans, fontSize: 16, color: colors.paper }}>{name}</Text>
+        <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: colors.paperDimmer }}>{count}</Text>
+      </View>
+    </Press>
   )
 }
 
@@ -102,13 +124,13 @@ export function TagScreen({
   tag: string
   notes: Note[]
   onBack: () => void
-  onOpen: (n: Note) => void
+  onOpen: (note: Note) => void
   onRead: () => void
 }) {
   const { colors } = useTheme()
-  const [q, setQ] = useState('')
-  const pool = useMemo(() => categoryPool(notes, tag), [notes, tag])
-  const shown = useMemo(() => pool.filter((n) => matchesText(n, q)), [pool, q])
+  const [query, setQuery] = useState('')
+  const tagged = useMemo(() => categoryPool(notes, tag), [notes, tag])
+  const shown = useMemo(() => tagged.filter((note) => matchesText(note, query)), [tagged, query])
   const renderNote = useCallback(
     ({ item }: { item: Note }) => <NoteRow note={item} onOpen={onOpen} />,
     [onOpen],
@@ -117,10 +139,10 @@ export function TagScreen({
     <View style={{ flex: 1, backgroundColor: colors.ink }}>
       <Header
         title={`#${tag}`}
-        sub={`${pool.length} ${pool.length === 1 ? 'note' : 'notes'}`}
+        sub={`${tagged.length} ${tagged.length === 1 ? 'note' : 'notes'}`}
         onBack={onBack}
         right={
-          pool.length ? (
+          tagged.length ? (
             <Press
               onPress={onRead}
               style={[
@@ -142,17 +164,17 @@ export function TagScreen({
         }
       />
       <View style={{ paddingHorizontal: 16, marginBottom: 12 }}>
-        <SearchField value={q} onChange={setQ} placeholder={`Search #${tag}`} />
+        <SearchField value={query} onChange={setQuery} placeholder={`Search #${tag}`} />
       </View>
       <FlatList
         data={shown}
-        keyExtractor={(n) => n.id}
+        keyExtractor={(note) => note.id}
         renderItem={renderNote}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 60 }}
         ListEmptyComponent={
           <Empty
             icon={<Icon.hash color={colors.accentLight} />}
-            title={pool.length ? 'Nothing matches' : 'Nothing tagged yet'}
+            title={tagged.length ? 'Nothing matches' : 'Nothing tagged yet'}
           />
         }
       />

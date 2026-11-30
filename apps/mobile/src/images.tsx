@@ -1,6 +1,6 @@
-// Images and drawings in the read: exact-size placeholders (the text never
-// jumps), a soft reveal as they scroll into view, and a full-screen viewer that
-// zooms out of the image you tapped. Pinch to zoom, swipe down to close.
+// Pictures in notes. Each one gets a placeholder of the right aspect ratio before it loads, so the
+// text around it doesn't jump, and fades in when it scrolls into view. Tapping one opens a full-screen
+// viewer that grows out of the tapped picture: pinch to zoom, swipe down to close.
 
 import { useEffect, useRef, useState } from 'react'
 import { Image, Modal, Pressable, View, useWindowDimensions, type HostInstance } from 'react-native'
@@ -17,54 +17,53 @@ import { fileUri } from './store'
 import { EASE_OUT } from './motion'
 import { useTheme } from './theme'
 
-// ---------------------------------------------------------------- sizes ---
-
+const DEFAULT_ASPECT = 4 / 3
+// Width / height per image file, cached for the whole session.
 const aspects = new Map<string, number>()
 const waiting = new Map<string, Promise<number>>()
 
 function loadAspect(name: string): Promise<number> {
   const known = aspects.get(name)
   if (known) return Promise.resolve(known)
-  let p = waiting.get(name)
-  if (!p) {
-    p = new Promise<number>((resolve) => {
+  let pending = waiting.get(name)
+  if (!pending) {
+    pending = new Promise<number>((resolve) => {
       Image.getSize(
         fileUri(name),
-        (w, h) => {
-          const a = w / h || 4 / 3
-          aspects.set(name, a)
-          resolve(a)
+        (width, height) => {
+          const aspect = width / height || DEFAULT_ASPECT
+          aspects.set(name, aspect)
+          resolve(aspect)
         },
-        () => resolve(4 / 3),
+        () => resolve(DEFAULT_ASPECT),
       )
     })
-    waiting.set(name, p)
+    waiting.set(name, pending)
   }
-  return p
+  return pending
 }
 
-/** Look up sizes ahead of scrolling, so placeholders are right the first time. */
+/** Looks up sizes before the images scroll into view, so the placeholders are right the first time. */
 export function prefetchAspects(names: string[]) {
-  names.forEach((n) => {
-    void loadAspect(n)
-  })
+  for (const name of names) void loadAspect(name)
 }
 
-export function useAspect(name: string): number {
-  const [a, setA] = useState(() => aspects.get(name) ?? 0)
+function useAspect(name: string): number {
+  const [aspect, setAspect] = useState(() => aspects.get(name) ?? 0)
   useEffect(() => {
     let live = true
     if (!aspects.has(name))
-      loadAspect(name).then((x) => {
-        if (live) setA(x)
+      void loadAspect(name).then((loaded) => {
+        if (live) setAspect(loaded)
       })
     return () => {
       live = false
     }
   }, [name])
-  return a || aspects.get(name) || 4 / 3
+  return aspect || aspects.get(name) || DEFAULT_ASPECT
 }
 
+/** A tapped image and where it is on screen, so the viewer can grow out of it. */
 export interface Opened {
   name: string
   x: number
@@ -74,8 +73,6 @@ export interface Opened {
   aspect: number
 }
 
-// --------------------------------------------------------------- reveal ---
-
 export function RevealImage({
   name,
   visible,
@@ -84,7 +81,7 @@ export function RevealImage({
 }: {
   name: string
   visible: boolean
-  onOpen?: (o: Opened) => void
+  onOpen?: (opened: Opened) => void
   radius?: number
 }) {
   const { colors } = useTheme()
@@ -98,7 +95,10 @@ export function RevealImage({
     opacity: shown.value,
     transform: [{ translateY: (1 - shown.value) * 8 }],
   }))
-  const open = () => ref.current?.measureInWindow((x, y, w, h) => onOpen?.({ name, x, y, w, h, aspect }))
+  const open = () =>
+    ref.current?.measureInWindow((x, y, width, height) =>
+      onOpen?.({ name, x, y, w: width, h: height, aspect }),
+    )
   return (
     <View
       ref={ref}
@@ -125,8 +125,6 @@ export function RevealImage({
   )
 }
 
-// --------------------------------------------------------------- viewer ---
-
 export function ImageViewer({ opened, onClose }: { opened: Opened | null; onClose: () => void }) {
   const [shown, setShown] = useState<Opened | null>(null)
   if (opened && opened !== shown) setShown(opened)
@@ -134,7 +132,7 @@ export function ImageViewer({ opened, onClose }: { opened: Opened | null; onClos
   return (
     <Viewer
       key={`${shown.name}:${shown.x}:${shown.y}`}
-      o={shown}
+      opened={shown}
       onGone={() => {
         setShown(null)
         onClose()
@@ -143,26 +141,27 @@ export function ImageViewer({ opened, onClose }: { opened: Opened | null; onClos
   )
 }
 
-function Viewer({ o, onGone }: { o: Opened; onGone: () => void }) {
-  const { width: W, height: H } = useWindowDimensions()
-  let tw = W,
-    th = W / o.aspect
-  if (th > H * 0.92) {
-    th = H * 0.92
-    tw = th * o.aspect
+function Viewer({ opened, onGone }: { opened: Opened; onGone: () => void }) {
+  // Full screen: as wide as the screen, or at most 92% of its height.
+  const screen = useWindowDimensions()
+  let width = screen.width
+  let height = screen.width / opened.aspect
+  if (height > screen.height * 0.92) {
+    height = screen.height * 0.92
+    width = height * opened.aspect
   }
-  const tx = (W - tw) / 2,
-    ty = (H - th) / 2
+  const left = (screen.width - width) / 2
+  const top = (screen.height - height) / 2
 
-  const p = useSharedValue(0) // 0 = where it was in the read, 1 = full screen
-  const scale = useSharedValue(1),
-    saved = useSharedValue(1)
-  const panX = useSharedValue(0),
-    panY = useSharedValue(0),
-    drag = useSharedValue(0)
+  const progress = useSharedValue(0) // 0 = where it was in the note, 1 = full screen
+  const scale = useSharedValue(1)
+  const scaleAtPinchStart = useSharedValue(1)
+  const panX = useSharedValue(0)
+  const panY = useSharedValue(0)
+  const drag = useSharedValue(0) // swipe-down distance while not zoomed in
   useEffect(() => {
-    p.value = withTiming(1, { duration: 260, easing: EASE_OUT })
-  }, [p])
+    progress.value = withTiming(1, { duration: 260, easing: EASE_OUT })
+  }, [progress])
 
   const close = () => {
     'worklet'
@@ -170,7 +169,7 @@ function Viewer({ o, onGone }: { o: Opened; onGone: () => void }) {
     panX.value = withTiming(0, { duration: 200 })
     panY.value = withTiming(0, { duration: 200 })
     drag.value = withTiming(0, { duration: 220, easing: EASE_OUT })
-    p.value = withTiming(0, { duration: 220, easing: EASE_OUT }, (done) => {
+    progress.value = withTiming(0, { duration: 220, easing: EASE_OUT }, (done) => {
       if (done) scheduleOnRN(onGone)
     })
   }
@@ -178,7 +177,7 @@ function Viewer({ o, onGone }: { o: Opened; onGone: () => void }) {
   const pinch = usePinchGesture({
     onUpdate: (e) => {
       'worklet'
-      scale.value = Math.min(4, Math.max(1, saved.value * e.scale))
+      scale.value = Math.min(4, Math.max(1, scaleAtPinchStart.value * e.scale))
     },
     onDeactivate: () => {
       'worklet'
@@ -187,7 +186,7 @@ function Viewer({ o, onGone }: { o: Opened; onGone: () => void }) {
         panX.value = withTiming(0)
         panY.value = withTiming(0)
       }
-      saved.value = scale.value
+      scaleAtPinchStart.value = scale.value
     },
   })
   const pan = usePanGesture({
@@ -209,24 +208,26 @@ function Viewer({ o, onGone }: { o: Opened; onGone: () => void }) {
   })
   const gestures = useSimultaneousGestures(pinch, pan)
 
-  const lerp = (a: number, b: number, t: number) => {
+  const lerp = (from: number, to: number, t: number) => {
     'worklet'
-    return a + (b - a) * t
+    return from + (to - from) * t
   }
-  const img = useAnimatedStyle(() => ({
+  const imageStyle = useAnimatedStyle(() => ({
     position: 'absolute',
-    left: lerp(o.x, tx, p.value),
-    top: lerp(o.y, ty, p.value),
-    width: lerp(o.w, tw, p.value),
-    height: lerp(o.h, th, p.value),
-    borderRadius: lerp(18, 0, p.value),
+    left: lerp(opened.x, left, progress.value),
+    top: lerp(opened.y, top, progress.value),
+    width: lerp(opened.w, width, progress.value),
+    height: lerp(opened.h, height, progress.value),
+    borderRadius: lerp(18, 0, progress.value),
     transform: [
       { translateX: panX.value },
       { translateY: panY.value + drag.value },
       { scale: scale.value * (1 - Math.min(drag.value / 2000, 0.15)) },
     ],
   }))
-  const backdrop = useAnimatedStyle(() => ({ opacity: p.value * (1 - Math.min(drag.value / 400, 0.7)) }))
+  const backdrop = useAnimatedStyle(() => ({
+    opacity: progress.value * (1 - Math.min(drag.value / 400, 0.7)),
+  }))
 
   return (
     <Modal visible transparent statusBarTranslucent animationType="none" onRequestClose={() => close()}>
@@ -239,7 +240,7 @@ function Viewer({ o, onGone }: { o: Opened; onGone: () => void }) {
         />
         <GestureDetector gesture={gestures}>
           <View style={{ flex: 1 }}>
-            <Animated.Image source={{ uri: fileUri(o.name) }} style={img} resizeMode="contain" />
+            <Animated.Image source={{ uri: fileUri(opened.name) }} style={imageStyle} resizeMode="contain" />
           </View>
         </GestureDetector>
       </GestureHandlerRootView>

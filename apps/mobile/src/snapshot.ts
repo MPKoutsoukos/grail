@@ -87,7 +87,7 @@ function tableHtml(rows: string[][]): string {
 }
 
 /** Just enough Markdown to HTML for the PDF: headings, lists, quotes, code, tables and pictures. */
-export function markdownToHtml(markdown: string, pictures: Map<string, string> = new Map()): string {
+function markdownToHtml(markdown: string, pictures: Map<string, string> = new Map()): string {
   const lines = markdown.replace(/\r\n?/g, '\n').split('\n')
   const out: string[] = []
   let paragraph: string[] = []
@@ -114,14 +114,14 @@ export function markdownToHtml(markdown: string, pictures: Map<string, string> =
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim()
-    let m: RegExpExecArray | null
+    let match: RegExpExecArray | null
 
     if (!line) {
       closeBlock()
-    } else if ((m = /^(#{1,6})\s+(.*)$/.exec(line))) {
+    } else if ((match = /^(#{1,6})\s+(.*)$/.exec(line))) {
       closeBlock()
-      const level = m[1].length
-      out.push(`<h${level}>${inlineHtml(m[2])}</h${level}>`)
+      const level = match[1].length
+      out.push(`<h${level}>${inlineHtml(match[2])}</h${level}>`)
     } else if (tableStartsAt(lines, i)) {
       closeBlock()
       const header = parseRow(lines[i])
@@ -134,17 +134,17 @@ export function markdownToHtml(markdown: string, pictures: Map<string, string> =
       }
       i-- // the for loop steps past the last row
       out.push(tableHtml(rows))
-    } else if ((m = /^\*([^*]+)\*$/.exec(line))) {
+    } else if ((match = /^\*([^*]+)\*$/.exec(line))) {
       closeBlock()
-      out.push(`<p><em>${inlineHtml(m[1])}</em></p>`)
-    } else if ((m = /^!\[[^\]]*\]\(([^)\s]+)\)\s*$/.exec(line))) {
+      out.push(`<p><em>${inlineHtml(match[1])}</em></p>`)
+    } else if ((match = /^!\[[^\]]*\]\(([^)\s]+)\)\s*$/.exec(line))) {
       closeBlock()
-      const src = pictures.get(m[1])
+      const src = pictures.get(match[1])
       if (src) out.push(`<p><img src="${src}"/></p>`)
-    } else if ((m = /^[-*+]\s+(.*)$/.exec(line))) {
-      listItem('ul', m[1])
-    } else if ((m = /^(\d+)[.)]\s+(.*)$/.exec(line))) {
-      listItem('ol', m[2])
+    } else if ((match = /^[-*+]\s+(.*)$/.exec(line))) {
+      listItem('ul', match[1])
+    } else if ((match = /^(\d+)[.)]\s+(.*)$/.exec(line))) {
+      listItem('ol', match[2])
     } else if (line.startsWith('```')) {
       closeBlock()
       const code: string[] = []
@@ -153,9 +153,9 @@ export function markdownToHtml(markdown: string, pictures: Map<string, string> =
     } else if (/^([-*_])(\s*\1){2,}$/.test(line)) {
       closeBlock()
       out.push('<hr/>')
-    } else if ((m = /^>\s?(.*)$/.exec(line))) {
+    } else if ((match = /^>\s?(.*)$/.exec(line))) {
       closeBlock()
-      out.push(`<blockquote>${inlineHtml(m[1])}</blockquote>`)
+      out.push(`<blockquote>${inlineHtml(match[1])}</blockquote>`)
     } else {
       paragraph.push(line)
     }

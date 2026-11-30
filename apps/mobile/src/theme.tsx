@@ -21,13 +21,12 @@ export const fonts = {
 }
 
 export type ReadingFont = 'serif' | 'sans' | 'mono'
-export const readFace = (f: ReadingFont) =>
-  f === 'sans' ? fonts.sans : f === 'mono' ? fonts.mono : fonts.serif
+const readFace = (f: ReadingFont) => (f === 'sans' ? fonts.sans : f === 'mono' ? fonts.mono : fonts.serif)
 
 /** Colour with alpha, from a #rrggbb hex. */
 export function alpha(hex: string, a: number): string {
-  const n = parseInt(hex.replace('#', ''), 16)
-  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`
+  const rgb = parseInt(hex.replace('#', ''), 16)
+  return `rgba(${(rgb >> 16) & 255}, ${(rgb >> 8) & 255}, ${rgb & 255}, ${a})`
 }
 
 const Ctx = createContext<{ colors: Palette; bodyFont: string }>({ colors: palette(), bodyFont: fonts.serif })
