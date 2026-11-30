@@ -14,7 +14,7 @@ src/linkpreview.tsx  link previews: asked for, fetched once, kept on the phone
 src/markdown.tsx     a small native markdown renderer
 src/ui.tsx           building blocks (spring presses, header, rows, fields)
 src/screens/         Browse, Read, Tags, Editor, Draw, TableEditor, Settings
-plugins/             Expo config plugins: release signing, short native paths, no dependencies-info block
+plugins/             Expo config plugins: release signing, short native paths
 ../../packages/core  shared with desktop: note format, the home, tags, themes, drawings
 ```
 
