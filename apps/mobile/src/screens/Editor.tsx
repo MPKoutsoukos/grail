@@ -10,7 +10,6 @@ import {
   TextInput,
   View,
 } from 'react-native'
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { categoryName, noteKind, type Note } from '@grail/core'
 import { Header, IconButton, Press, s } from '../ui'
@@ -22,12 +21,8 @@ import { TableEditor } from './TableEditor'
 import { RevealImage } from '../images'
 import { editableSegments, joinSegments, tableMarkdown, emptyTable } from '../table'
 
-type Text_ = { title: string; body: string }
-const same = (a: Text_, b: Text_) => a.title === b.title && a.body === b.body
-const ago = (t: number) => {
-  const m = Math.round((Date.now() - t) / 60_000)
-  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`
-}
+type Draft = { title: string; body: string }
+const same = (a: Draft, b: Draft) => a.title === b.title && a.body === b.body
 
 const TOOLS = [
   { I: Icon.bold, t: 'Bold' },
@@ -41,16 +36,12 @@ const TOOLS = [
 
 export function EditorScreen({
   note,
-  clash,
-  onResolveClash,
   onSave,
   onDelete,
   onClose,
   onAttach,
 }: {
   note: Note
-  clash: { device: string; at: number } | null
-  onResolveClash: (choice: 'mine' | 'theirs') => void
   onSave: (n: Note) => void
   onDelete: (id: string) => void
   onClose: () => void
@@ -67,40 +58,18 @@ export function EditorScreen({
   const segs = editableSegments(body)
   const sel = useRef({ i: 0, start: 0, end: 0 })
   const [forced, setForced] = useState<{ i: number; start: number; end: number } | undefined>()
-  const [persisted, setPersisted] = useState<Text_>({ title: note.title, body: note.body })
-  const [seen, setSeen] = useState<Text_>({ title: note.title, body: note.body })
-  const [incoming, setIncoming] = useState<Text_ | null>(null)
-  const [flash, setFlash] = useState(false)
+  const [persisted, setPersisted] = useState<Draft>({ title: note.title, body: note.body })
 
-  // A newer version arrived from sync while this note is open.
-  const arrived = { title: note.title, body: note.body }
-  if (!same(arrived, seen)) {
-    setSeen(arrived)
-    if (!same(arrived, persisted)) {
-      if (same({ title, body }, persisted)) {
-        setTitle(arrived.title)
-        setBody(arrived.body)
-        setPersisted(arrived)
-        setFlash(true)
-      } else setIncoming(arrived)
-    }
-  }
-  useEffect(() => {
-    if (!flash) return
-    const t = setTimeout(() => setFlash(false), 2500)
-    return () => clearTimeout(t)
-  }, [flash])
-
+  // Autosave a moment after the last keystroke.
   const dirty = !same({ title, body }, persisted)
-  const paused = !!incoming || !!clash
   useEffect(() => {
-    if (!dirty || paused) return
+    if (!dirty) return
     const t = setTimeout(() => {
       onSave({ ...note, title, body })
       setPersisted({ title, body })
     }, 600)
     return () => clearTimeout(t)
-  }, [title, body, dirty, paused, note, onSave])
+  }, [title, body, dirty, note, onSave])
 
   // Leaving never drops the last keystrokes.
   const latest = useRef({ note, title, body, dirty, onSave })
@@ -125,9 +94,8 @@ export function EditorScreen({
     return () => clearTimeout(t)
   }, [fresh])
 
-  /** Save: save now (if anything changed) and close. */
-  const done = () => {
-    if (dirty && !paused) {
+  const saveAndClose = () => {
+    if (dirty) {
       onSave({ ...note, title, body })
       setPersisted({ title, body })
     }
@@ -190,62 +158,7 @@ export function EditorScreen({
         ? 'Gathered into Read'
         : 'Loose note · kept out of Read'
   const words = body.trim() ? body.trim().split(/\s+/).length : 0
-  const status = flash
-    ? 'Updated from another device'
-    : paused
-      ? 'Waiting for you'
-      : dirty
-        ? 'Saving…'
-        : 'Saved'
-
-  const Banner = ({ text, mine, theirs }: { text: string; mine: () => void; theirs: () => void }) => (
-    <Animated.View
-      entering={FadeIn}
-      exiting={FadeOut}
-      style={{
-        backgroundColor: c.inkSurface,
-        borderRadius: 18,
-        borderWidth: 1,
-        borderColor: alpha('#fbbf24', 0.35),
-        padding: 14,
-        marginBottom: 16,
-      }}
-    >
-      <View style={[s.row, { gap: 10, alignItems: 'flex-start' }]}>
-        <Icon.alert color="#fbbf24" size={18} />
-        <Text style={{ flex: 1, fontFamily: F.sans, fontSize: 14, lineHeight: 20, color: c.paper }}>
-          {text}
-        </Text>
-      </View>
-      <View style={[s.row, { justifyContent: 'flex-end', gap: 8, marginTop: 12 }]}>
-        <Press
-          onPress={theirs}
-          style={{
-            backgroundColor: c.inkSurface2,
-            borderRadius: 12,
-            paddingHorizontal: 14,
-            height: 38,
-            justifyContent: 'center',
-          }}
-        >
-          <Text style={{ fontFamily: F.sansMedium, color: c.paper }}>Take theirs</Text>
-        </Press>
-        <Press
-          onPress={mine}
-          haptic
-          style={{
-            backgroundColor: c.accent,
-            borderRadius: 12,
-            paddingHorizontal: 14,
-            height: 38,
-            justifyContent: 'center',
-          }}
-        >
-          <Text style={{ fontFamily: F.sansSemi, color: c.onAccent }}>Keep mine</Text>
-        </Press>
-      </View>
-    </Animated.View>
-  )
+  const status = dirty ? 'Saving…' : 'Saved'
 
   return (
     <KeyboardAvoidingView
@@ -255,7 +168,7 @@ export function EditorScreen({
       <Header
         onBack={onClose}
         title={
-          <Text style={{ fontFamily: F.sans, fontSize: 12.5, color: flash ? c.accentLight : c.paperDimmer }}>
+          <Text style={{ fontFamily: F.sans, fontSize: 12.5, color: c.paperDimmer }}>
             {status} · {words} {words === 1 ? 'word' : 'words'}
           </Text>
         }
@@ -268,7 +181,7 @@ export function EditorScreen({
               <Icon.trash color={c.paperDim} />
             </IconButton>
             <Press
-              onPress={done}
+              onPress={saveAndClose}
               haptic
               accessibilityLabel="Save and close"
               style={[
@@ -294,29 +207,6 @@ export function EditorScreen({
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
       >
-        {incoming && (
-          <Banner
-            text="This note changed on another device while you were writing."
-            mine={() => {
-              setIncoming(null)
-              onSave({ ...note, title, body })
-              setPersisted({ title, body })
-            }}
-            theirs={() => {
-              setTitle(incoming.title)
-              setBody(incoming.body)
-              setPersisted(incoming)
-              setIncoming(null)
-            }}
-          />
-        )}
-        {!incoming && clash && (
-          <Banner
-            text={`Changed on ${clash.device} ${ago(clash.at)}, while you were writing.`}
-            mine={() => onResolveClash('mine')}
-            theirs={() => onResolveClash('theirs')}
-          />
-        )}
         {/(^|\s)#deleted\b/i.test(body) && (
           <Text
             style={{ fontFamily: F.sans, fontSize: 13, lineHeight: 19, color: c.paperDimmer, marginTop: 8 }}

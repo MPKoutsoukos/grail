@@ -46,14 +46,8 @@ interface ReviewState {
 }
 type ReviewMap = Record<string, ReviewState>
 
-/** A JSON sidecar as state: re-read when sync changes it, written only on real edits. */
-function useSidecar<T>(
-  home: Home | null,
-  name: string,
-  fallback: T,
-  epoch: number,
-  normalize: (raw: unknown) => T,
-) {
+/** A JSON sidecar file as state. It is written back only after a real edit, not on the first read. */
+function useSidecar<T>(home: Home | null, name: string, fallback: T, normalize: (raw: unknown) => T) {
   const [value, setValue] = useState<T>(fallback)
   const [ready, setReady] = useState(false)
   const dirty = useRef(false)
@@ -72,7 +66,7 @@ function useSidecar<T>(
     return () => {
       cancelled = true
     }
-  }, [home, name, epoch])
+  }, [home, name])
   useEffect(() => {
     if (!home || !dirty.current) return
     dirty.current = false
@@ -102,28 +96,27 @@ function useData() {
   const [home, setHome] = useState<Home | null>(null)
   const [notes, setNotes] = useState<Note[]>([])
   const [loading, setLoading] = useState(true)
-  const [folderError, setHomeError] = useState<string | null>(null)
-  const [epoch, setEpoch] = useState(0)
+  const [folderError, setFolderError] = useState<string | null>(null)
 
   // Open the folder; again whenever it changes.
   useEffect(() => {
     let cancelled = false
     setLoading(true)
-    setHomeError(null)
+    setFolderError(null)
     ;(async () => {
       try {
-        const v = new Home(deviceStore(folder))
-        const n = await v.loadNotes()
+        const next = new Home(deviceStore(folder))
+        const loaded = await next.loadNotes()
         if (!cancelled) {
-          setHome(v)
-          setNotes(n)
+          setHome(next)
+          setNotes(loaded)
         }
       } catch (e) {
         // The folder was deleted, or Android no longer lets grail into it.
         if (!cancelled) {
           setHome(null)
           setNotes([])
-          setHomeError(e instanceof Error ? e.message : String(e))
+          setFolderError(e instanceof Error ? e.message : String(e))
         }
       } finally {
         if (!cancelled) setLoading(false)
@@ -151,37 +144,16 @@ function useData() {
     setFolderState((s) => ({ ...s, firstRun: false }))
   }, [folder])
 
-  // Sync brought files in: patch just those notes; re-read sidecars if one changed.
-  useEffect(() => {
-    if (!home) return
-    return home.onRemote(async (names) => {
-      const ids = names.filter((n) => n.endsWith('.md')).map((n) => n.slice(0, -3))
-      if (ids.length) {
-        const fresh = await Promise.all(ids.map(async (id) => [id, await home.readNote(id)] as const))
-        setNotes((prev) => {
-          let next = prev
-          for (const [id, note] of fresh) {
-            const without = next.filter((n) => n.id !== id)
-            next = note ? [note, ...without] : without
-          }
-          return [...next].sort((a, b) => b.created - a.created)
-        })
-      }
-      if (names.some((n) => n.endsWith('.json') && !n.endsWith('.scene.json'))) setEpoch((e) => e + 1)
-    })
-  }, [home])
-
   const [settings, setSettings, settingsReady] = useSidecar<Settings>(
     home,
     SIDECARS.settings,
     DEFAULT_SETTINGS,
-    epoch,
     (raw) => ({ ...DEFAULT_SETTINGS, ...(raw as Partial<Settings> | null) }),
   )
-  const [views, setViews] = useSidecar<SavedView[]>(home, SIDECARS.views, [], epoch, (raw) =>
+  const [views, setViews] = useSidecar<SavedView[]>(home, SIDECARS.views, [], (raw) =>
     Array.isArray(raw) ? raw : [],
   )
-  const [review, setReview] = useSidecar<ReviewMap>(home, SIDECARS.review, {}, epoch, (raw) => {
+  const [review, setReview] = useSidecar<ReviewMap>(home, SIDECARS.review, {}, (raw) => {
     const p = raw as { order?: string[]; removed?: string[] } | null
     if (p && (Array.isArray(p.order) || Array.isArray(p.removed)))
       return { '': { order: p.order ?? [], removed: p.removed ?? [] } }
@@ -239,8 +211,8 @@ function useData() {
         move: (id: string, dir: -1 | 1) =>
           patch((cur) => {
             const ids = orderedIds(eligible, cur)
-            const i = ids.indexOf(id),
-              j = i + dir
+            const i = ids.indexOf(id)
+            const j = i + dir
             if (i < 0 || j < 0 || j >= ids.length) return cur
             ;[ids[i], ids[j]] = [ids[j], ids[i]]
             return { ...cur, order: ids }

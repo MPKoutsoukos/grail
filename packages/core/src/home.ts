@@ -1,6 +1,4 @@
-// The home: grail's notes and sidecars on top of a FileStore. Local writes are
-// announced (sync queues them); files sync writes are announced separately, so
-// the UI can refresh without re-queueing them.
+// The home: grail's notes, pictures and sidecar files on top of a FileStore.
 
 import { bytesToDataUrl, dataUrlToBytes, extForMime } from './bytes.ts'
 import {
@@ -20,7 +18,7 @@ export const SIDECARS = {
   views: 'grail-views.json',
 } as const
 
-/** Files grail owns and syncs. Anything else in the folder is left alone. */
+/** Files grail owns. Anything else in the folder is left alone. */
 export function isHomeFile(name: string): boolean {
   if (name.startsWith('.') || name.includes('/') || name.includes('\\')) return false
   return (
@@ -30,44 +28,12 @@ export function isHomeFile(name: string): boolean {
   )
 }
 
-type Listener = (names: string[]) => void
-
 export class Home {
   readonly store: FileStore
-  private local = new Set<Listener>()
-  private remote = new Set<Listener>()
   private images = new Map<string, string>()
 
   constructor(store: FileStore) {
     this.store = store
-  }
-
-  /** Local edits (sync queues these). */
-  onWrite(fn: Listener) {
-    this.local.add(fn)
-    return () => {
-      this.local.delete(fn)
-    }
-  }
-  /** Changes sync brought in from elsewhere (the UI reloads on these). */
-  onRemote(fn: Listener) {
-    this.remote.add(fn)
-    return () => {
-      this.remote.delete(fn)
-    }
-  }
-  private wrote(...names: string[]) {
-    this.local.forEach((fn) => fn(names))
-  }
-
-  // ---- used by sync: writes that must not be queued again ------------------
-  async applyRemote(name: string, data: Uint8Array | null) {
-    if (data) await this.store.write(name, data)
-    else await this.store.remove(name)
-    this.images.delete(name)
-  }
-  announceRemote(names: string[]) {
-    if (names.length) this.remote.forEach((fn) => fn(names))
   }
 
   // ---- notes ---------------------------------------------------------------
@@ -118,7 +84,6 @@ export class Home {
     }
     const name = `${note.id}.md`
     await writeText(this.store, name, noteToMarkdown(next))
-    this.wrote(name)
     return next
   }
 
@@ -129,7 +94,6 @@ export class Home {
     )
     await Promise.all(names.map((n) => this.store.remove(n).catch(() => {})))
     names.forEach((n) => this.images.delete(n))
-    this.wrote(...names)
   }
 
   // ---- attachments ---------------------------------------------------------
@@ -138,7 +102,6 @@ export class Home {
     const name = base.includes('.') ? base : `${base}.${extForMime(mime)}`
     await this.store.write(name, bytes)
     this.images.set(name, dataUrl)
-    this.wrote(name)
     return name
   }
 
@@ -161,7 +124,6 @@ export class Home {
   async writeScene(id: string, json: string) {
     const name = `${id}.scene.json`
     await writeText(this.store, name, json)
-    this.wrote(name)
   }
 
   // ---- sidecars ------------------------------------------------------------
@@ -174,6 +136,5 @@ export class Home {
   }
   async writeJson(name: string, value: unknown) {
     await writeText(this.store, name, JSON.stringify(value, null, 1))
-    this.wrote(name)
   }
 }
