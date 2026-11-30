@@ -12,7 +12,7 @@ Steps marked **(you)** need your accounts, money or decisions.
 |---|---|---|
 | App ID | `com.grailnotebook.app` | **Permanent after the first upload.** The dev, qa and staging builds add `.dev`, `.qa`, `.staging`. |
 | Store name | `grail: fragments & journal` | Check Play for similar names. |
-| Privacy URL | `https://grailnotebook.com/privacy/` | `PRIVACY_URL` in `apps/mobile/src/screens/Settings.tsx`. |
+| Privacy URL | `https://grailnotebook.com/privacy/` | `PRIVACY_URL` in `apps/mobile/src/screens/About.tsx`. |
 | Contact | `hello@grailnotebook.com` | `CONTACT` in the same file. It's public in the store, so the mailbox must exist. |
 | Price | Free, no ads | Google Play doesn't allow a free app to become paid later. |
 

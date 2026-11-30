@@ -6,16 +6,18 @@ as a PDF snapshot and shared, for example to Google Drive (Settings → About ex
 is link previews, when the user asks for them (`src/linkpreview.tsx`).
 
 ```
-src/App.tsx          fonts, tabs (Browse · Read · Tags), screen stack, Android back, + menu
-src/data.tsx         the home (notes folder), notes, settings, saved views, Read order (same files as desktop)
-src/store.ts         the home on disk: grail's own folder, or a picked one (Android's folder picker)
-src/screens/Welcome.tsx  first start: the tour, the folder choice, which folder is in use
-src/linkpreview.tsx  link previews: asked for, fetched once, kept on the phone
-src/markdown.tsx     a small native markdown renderer
-src/ui.tsx           building blocks (spring presses, header, rows, fields)
-src/screens/         Browse, Read, Tags, Editor, Draw, TableEditor, Settings
-plugins/             Expo config plugins: release signing, short native paths
-../../packages/core  shared with desktop: note format, the home, tags, themes, drawings
+src/App.tsx           fonts, tabs, screen stack, Android back button
+src/data.tsx          app state: notes, settings, saved views, Read order (same files as desktop)
+src/store.ts          the home folder on disk: grail's own folder, or one picked with Android's picker
+src/screens/          one file per screen (Browse, Read, Tags, Editor, Draw, Settings, About, ...)
+src/screens/welcome/  the first-run tour's animated illustrations
+src/drawing/          the drawing canvas: SVG paths, the stroke gesture, undo history, toolbar
+src/markdown.tsx      markdown renderer (block parsing in markdownBlocks.ts)
+src/table.ts          splits a note into text, table and picture segments for the editor
+src/linkpreview.tsx   link previews: only on request, cached on the phone
+src/ui.tsx            shared components (Press, Header, Row, Sheet, ...)
+plugins/              Expo config plugins: release signing, short native paths
+../../packages/core   shared with desktop: note format, the home, tags, themes, drawings
 ```
 
 ## How it stays smooth
