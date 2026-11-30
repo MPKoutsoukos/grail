@@ -8,53 +8,53 @@ export type Frontmatter = Record<string, FmValue>
 
 const FENCE = /^---[ \t]*$/
 
-function unquoteSingle(s: string) {
-  return s.slice(1, -1).replace(/''/g, "'")
+function unquoteSingle(quoted: string) {
+  return quoted.slice(1, -1).replace(/''/g, "'")
 }
 
 function parseScalar(raw: string): FmValue {
-  const s = raw.trim()
-  if (s === '' || s === '~' || s === 'null') return null
-  if (s.startsWith("'") && s.endsWith("'") && s.length >= 2) return unquoteSingle(s)
-  if (s.startsWith('"') && s.endsWith('"') && s.length >= 2) {
+  const value = raw.trim()
+  if (value === '' || value === '~' || value === 'null') return null
+  if (value.startsWith("'") && value.endsWith("'") && value.length >= 2) return unquoteSingle(value)
+  if (value.startsWith('"') && value.endsWith('"') && value.length >= 2) {
     try {
-      return JSON.parse(s) as string
+      return JSON.parse(value) as string
     } catch {
-      return s.slice(1, -1)
+      return value.slice(1, -1)
     }
   }
-  if (s === 'true') return true
-  if (s === 'false') return false
-  if (/^[-+]?\d+(\.\d+)?([eE][-+]?\d+)?$/.test(s)) return Number(s)
-  return s.replace(/\s+#.*$/, '') // trailing comment
+  if (value === 'true') return true
+  if (value === 'false') return false
+  if (/^[-+]?\d+(\.\d+)?([eE][-+]?\d+)?$/.test(value)) return Number(value)
+  return value.replace(/\s+#.*$/, '') // trailing comment
 }
 
 // Split a flow list body on commas that aren't inside quotes.
 function splitFlow(body: string): string[] {
-  const out: string[] = []
-  let cur = ''
-  let q: string | null = null
+  const items: string[] = []
+  let item = ''
+  let quote: string | null = null
   for (let i = 0; i < body.length; i++) {
-    const c = body[i]
-    if (q) {
-      cur += c
-      if (c === q && !(q === '"' && body[i - 1] === '\\')) q = null
-    } else if (c === '"' || c === "'") {
-      q = c
-      cur += c
-    } else if (c === ',') {
-      out.push(cur)
-      cur = ''
-    } else cur += c
+    const char = body[i]
+    if (quote) {
+      item += char
+      if (char === quote && !(quote === '"' && body[i - 1] === '\\')) quote = null
+    } else if (char === '"' || char === "'") {
+      quote = char
+      item += char
+    } else if (char === ',') {
+      items.push(item)
+      item = ''
+    } else item += char
   }
-  if (cur.trim()) out.push(cur)
-  return out
+  if (item.trim()) items.push(item)
+  return items
 }
 
 function parseValue(raw: string): FmValue {
-  const s = raw.trim()
-  if (s.startsWith('[') && s.endsWith(']')) return splitFlow(s.slice(1, -1)).map(parseScalar)
-  return parseScalar(s)
+  const value = raw.trim()
+  if (value.startsWith('[') && value.endsWith(']')) return splitFlow(value.slice(1, -1)).map(parseScalar)
+  return parseScalar(value)
 }
 
 export function parseFrontmatter(text: string): { data: Frontmatter; body: string } {
@@ -91,18 +91,18 @@ export function parseFrontmatter(text: string): { data: Frontmatter; body: strin
 
 const PLAIN = /^[A-Za-z0-9À-῿぀-￯_./()-][^:#\n]*$/
 
-function formatScalar(v: FmValue): string {
-  if (v === null) return 'null'
-  if (typeof v === 'number' || typeof v === 'boolean') return String(v)
-  if (Array.isArray(v)) return `[${v.map(formatScalar).join(', ')}]`
+function formatScalar(value: FmValue): string {
+  if (value === null) return 'null'
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value)
+  if (Array.isArray(value)) return `[${value.map(formatScalar).join(', ')}]`
   const needsQuote =
-    !PLAIN.test(v) ||
-    v !== v.trim() ||
-    /^(true|false|null|~|yes|no|on|off)$/i.test(v) ||
-    /^[-+]?\d/.test(v) ||
-    v.includes(', ') ||
-    /[\[\]{}]/.test(v)
-  return needsQuote ? JSON.stringify(v) : v
+    !PLAIN.test(value) ||
+    value !== value.trim() ||
+    /^(true|false|null|~|yes|no|on|off)$/i.test(value) ||
+    /^[-+]?\d/.test(value) ||
+    value.includes(', ') ||
+    /[\[\]{}]/.test(value)
+  return needsQuote ? JSON.stringify(value) : value
 }
 
 export function stringifyFrontmatter(data: Frontmatter, body: string): string {

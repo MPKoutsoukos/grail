@@ -17,31 +17,31 @@ interface Term {
 type Group = Term[]
 
 function parseTerm(raw: string): Term | null {
-  let s = raw
-  const negate = s.startsWith('-')
-  if (negate) s = s.slice(1)
-  if (!s) return null
-  if (s.startsWith('#')) {
-    const tag = s.slice(1).toLowerCase()
+  let term = raw
+  const negate = term.startsWith('-')
+  if (negate) term = term.slice(1)
+  if (!term) return null
+  if (term.startsWith('#')) {
+    const tag = term.slice(1).toLowerCase()
     return tag ? { negate, tag, text: null } : null
   }
-  return { negate, tag: null, text: s.toLowerCase() }
+  return { negate, tag: null, text: term.toLowerCase() }
 }
 
-function parseQuery(q: string): Group[] {
-  const tokens = q.trim().split(/\s+/).filter(Boolean)
+function parseQuery(query: string): Group[] {
+  const tokens = query.trim().split(/\s+/).filter(Boolean)
   const groups: Group[] = []
-  let cur: Group = []
-  for (const tok of tokens) {
-    if (tok.toUpperCase() === 'OR') {
-      groups.push(cur)
-      cur = []
+  let group: Group = []
+  for (const token of tokens) {
+    if (token.toUpperCase() === 'OR') {
+      groups.push(group)
+      group = []
       continue
     }
-    const term = parseTerm(tok)
-    if (term) cur.push(term)
+    const term = parseTerm(token)
+    if (term) group.push(term)
   }
-  groups.push(cur)
+  groups.push(group)
   return groups.filter((g) => g.length > 0)
 }
 
@@ -56,9 +56,9 @@ function textHit(note: Note, needle: string): boolean {
 // Plain substring search over title/body/tags (empty = match all). Used by the
 // Browse tab and a category's drill-in — distinct from the #tag query grammar.
 // Notes in #deleted only show when the search mentions #deleted.
-export function matchesText(note: Note, q: string): boolean {
-  if (isDeleted(note) && !wantsDeleted(q)) return false
-  const needle = q.trim().toLowerCase()
+export function matchesText(note: Note, query: string): boolean {
+  if (isDeleted(note) && !wantsDeleted(query)) return false
+  const needle = query.trim().toLowerCase()
   return needle ? textHit(note, needle) : true
 }
 
@@ -67,8 +67,8 @@ function termHolds(note: Note, t: Term): boolean {
   return t.negate ? !hit : hit
 }
 
-export function isQueryActive(q: string): boolean {
-  return parseQuery(q).length > 0
+export function isQueryActive(query: string): boolean {
+  return parseQuery(query).length > 0
 }
 
 export function matchesQuery(note: Note, q: string): boolean {
@@ -80,10 +80,10 @@ export function matchesQuery(note: Note, q: string): boolean {
 
 // Which category tags the query currently includes / excludes — for highlighting
 // the category chip strip (flattened across OR groups; good enough for display).
-export function queryTags(q: string): { include: Set<string>; exclude: Set<string> } {
+export function queryTags(query: string): { include: Set<string>; exclude: Set<string> } {
   const include = new Set<string>()
   const exclude = new Set<string>()
-  for (const tok of q.trim().split(/\s+/).filter(Boolean)) {
+  for (const tok of query.trim().split(/\s+/).filter(Boolean)) {
     if (tok.toUpperCase() === 'OR') continue
     const term = parseTerm(tok)
     if (term?.tag) (term.negate ? exclude : include).add(term.tag)
@@ -93,14 +93,14 @@ export function queryTags(q: string): { include: Set<string>; exclude: Set<strin
 
 // Toggle a category's #tag in the query string: remove it if present in either
 // form (#tag or -#tag), otherwise append it as an include.
-export function toggleQueryTag(q: string, name: string): string {
+export function toggleQueryTag(query: string, name: string): string {
   const tag = `#${name.toLowerCase()}`
-  const tokens = q.trim().split(/\s+/).filter(Boolean)
-  const idx = tokens.findIndex((t) => {
-    const x = t.toLowerCase()
-    return x === tag || x === `-${tag}`
+  const tokens = query.trim().split(/\s+/).filter(Boolean)
+  const index = tokens.findIndex((t) => {
+    const lower = t.toLowerCase()
+    return lower === tag || lower === `-${tag}`
   })
-  if (idx >= 0) tokens.splice(idx, 1)
+  if (index >= 0) tokens.splice(index, 1)
   else tokens.push(tag)
   return tokens.join(' ')
 }

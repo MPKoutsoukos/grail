@@ -33,12 +33,12 @@ export const DRAWING_SIZES = [2, 4, 8, 16]
 export function parseScene(raw: string | null): Scene | null {
   if (!raw) return null
   try {
-    const s = JSON.parse(raw) as Partial<Scene>
+    const parsed = JSON.parse(raw) as Partial<Scene>
     return {
-      width: s.width,
-      height: s.height,
-      background: s.background,
-      elements: Array.isArray(s.elements) ? s.elements : [],
+      width: parsed.width,
+      height: parsed.height,
+      background: parsed.background,
+      elements: Array.isArray(parsed.elements) ? parsed.elements : [],
     }
   } catch {
     return null
@@ -53,16 +53,16 @@ export function sceneSize(scene: Scene, view: { w: number; h: number }): { w: nu
   if (scene.width && scene.height) return { w: scene.width, h: scene.height }
   let w = view.w,
     h = view.h
-  for (const e of scene.elements) {
-    const pad = e.strokeWidth
-    if (e.points) {
-      for (let i = 0; i < e.points.length; i += 2) {
-        w = Math.max(w, e.points[i] + pad)
-        h = Math.max(h, e.points[i + 1] + pad)
+  for (const element of scene.elements) {
+    const pad = element.strokeWidth
+    if (element.points) {
+      for (let i = 0; i < element.points.length; i += 2) {
+        w = Math.max(w, element.points[i] + pad)
+        h = Math.max(h, element.points[i + 1] + pad)
       }
     } else {
-      w = Math.max(w, (e.x ?? 0) + (e.width ?? 0) + pad)
-      h = Math.max(h, (e.y ?? 0) + (e.height ?? 0) + pad)
+      w = Math.max(w, (element.x ?? 0) + (element.width ?? 0) + pad)
+      h = Math.max(h, (element.y ?? 0) + (element.height ?? 0) + pad)
     }
   }
   return { w: Math.round(w), h: Math.round(h) }

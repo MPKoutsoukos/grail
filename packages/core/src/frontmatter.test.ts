@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { parseFrontmatter, stringifyFrontmatter } from './frontmatter.ts'
 import { markdownToNote, noteToMarkdown, excerpt, type Note } from './note.ts'
 
-// What gray-matter (js-yaml) wrote for grail notes before the redo.
+// A note as older versions of grail wrote it (with gray-matter / js-yaml).
 const GRAY = `---
 id: '1718267361000'
 type: text

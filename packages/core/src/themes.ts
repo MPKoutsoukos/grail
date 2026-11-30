@@ -106,25 +106,25 @@ export const THEME_KEYS: (keyof ThemeColors)[] = [
 
 // Rough perceived lightness, used to pick status-bar style and image filters.
 export function isLight(theme: Theme): boolean {
-  const n = parseInt(theme.colors.ink.replace('#', ''), 16)
-  return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 140
+  const rgb = parseInt(theme.colors.ink.replace('#', ''), 16)
+  return 0.299 * ((rgb >> 16) & 255) + 0.587 * ((rgb >> 8) & 255) + 0.114 * (rgb & 255) > 140
 }
 
 const HEX6 = /^#?[0-9a-fA-F]{6}$/
 
 export function parseTheme(raw: string): Theme | null {
   try {
-    const o = JSON.parse(raw)
-    if (!o || typeof o !== 'object' || !o.colors) return null
+    const parsed = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object' || !parsed.colors) return null
     const colors = {} as ThemeColors
-    for (const k of THEME_KEYS) {
-      const v = o.colors[k]
-      if (typeof v !== 'string' || !HEX6.test(v)) return null
-      colors[k] = v.startsWith('#') ? v : `#${v}`
+    for (const key of THEME_KEYS) {
+      const color = parsed.colors[key]
+      if (typeof color !== 'string' || !HEX6.test(color)) return null
+      colors[key] = color.startsWith('#') ? color : `#${color}`
     }
     return {
-      id: typeof o.id === 'string' ? o.id : 'custom',
-      name: typeof o.name === 'string' ? o.name : 'Imported',
+      id: typeof parsed.id === 'string' ? parsed.id : 'custom',
+      name: typeof parsed.name === 'string' ? parsed.name : 'Imported',
       colors,
     }
   } catch {

@@ -36,7 +36,7 @@ export class Home {
     this.store = store
   }
 
-  // ---- notes ---------------------------------------------------------------
+  // Notes
   async loadNotes(): Promise<Note[]> {
     const names = (await this.store.list()).filter((n) => n.endsWith('.md') && isHomeFile(n))
     const notes = await Promise.all(
@@ -96,7 +96,7 @@ export class Home {
     names.forEach((n) => this.images.delete(n))
   }
 
-  // ---- attachments ---------------------------------------------------------
+  // Attachments (pictures, drawings, PDFs)
   async saveImage(base: string, dataUrl: string): Promise<string> {
     const { bytes, mime } = dataUrlToBytes(dataUrl)
     const name = base.includes('.') ? base : `${base}.${extForMime(mime)}`
@@ -126,7 +126,7 @@ export class Home {
     await writeText(this.store, name, json)
   }
 
-  // ---- sidecars ------------------------------------------------------------
+  // Sidecar JSON files (settings, views, Read order)
   async readJson<T>(name: string, fallback: T): Promise<T> {
     try {
       return JSON.parse(await readText(this.store, name)) as T

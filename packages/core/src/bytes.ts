@@ -23,8 +23,8 @@ export function fromBase64(b64: string): Uint8Array {
 }
 
 export async function sha256(bytes: Uint8Array): Promise<string> {
-  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes as BufferSource))
-  return Array.from(d, (b) => b.toString(16).padStart(2, '0')).join('')
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes as BufferSource))
+  return Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
 const MIME: Record<string, string> = {
@@ -48,8 +48,8 @@ export function dataUrlToBytes(dataUrl: string): { bytes: Uint8Array; mime: stri
 }
 
 export function extForMime(mime: string): string {
-  const e = mime.split('/')[1] ?? 'png'
-  return e === 'jpeg' ? 'jpg' : e.replace('svg+xml', 'svg')
+  const subtype = mime.split('/')[1] ?? 'png'
+  return subtype === 'jpeg' ? 'jpg' : subtype.replace('svg+xml', 'svg')
 }
 
 export const bytesToDataUrl = (name: string, bytes: Uint8Array) =>

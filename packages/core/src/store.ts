@@ -25,9 +25,9 @@ export function memoryStore(): FileStore & { files: Map<string, Uint8Array> } {
     files,
     list: async () => [...files.keys()],
     read: async (n) => {
-      const f = files.get(n)
-      if (!f) throw new Error(`not found: ${n}`)
-      return f
+      const data = files.get(n)
+      if (!data) throw new Error(`not found: ${n}`)
+      return data
     },
     write: async (n, d) => {
       files.set(n, d)

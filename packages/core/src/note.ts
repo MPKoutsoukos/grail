@@ -96,16 +96,16 @@ export function noteKind(note: Note): NoteKind {
 }
 
 export function looseTitle(note: Note): string {
-  const first =
+  const firstLine =
     note.body
       .split('\n')
-      .map((s) => s.trim())
+      .map((line) => line.trim())
       .find(Boolean) ?? ''
-  const t = first
+  const title = firstLine
     .replace(/^#+\s*/, '')
     .trim()
     .slice(0, 60)
-  return !t || DATETIME_TITLE.test(t) ? 'Untitled' : t
+  return !title || DATETIME_TITLE.test(title) ? 'Untitled' : title
 }
 
 // Deleting a note doesn't remove its file: it gets the #deleted tag, written into its text like any tag.
@@ -145,15 +145,15 @@ export function inCategory(note: Note, cat: string): boolean {
 
 export function collectCategories(notes: Note[]): { name: string; count: number }[] {
   const names = new Set<string>()
-  for (const n of notes) {
-    const defined = categoryName(n)
-    if (defined) names.add(defined)
-    n.tags.forEach((t) => names.add(t))
+  for (const note of notes) {
+    const page = categoryName(note)
+    if (page) names.add(page)
+    note.tags.forEach((tag) => names.add(tag))
   }
   return (
     [...names]
-      .map((name) => ({ name, count: notes.filter((n) => inCategory(n, name)).length }))
-      .filter((t) => t.count > 0)
+      .map((name) => ({ name, count: notes.filter((note) => inCategory(note, name)).length }))
+      .filter((tag) => tag.count > 0)
       // #deleted always comes last, after the tags in use
       .sort(
         (a, b) =>
@@ -173,8 +173,8 @@ export function excerpt(body: string, max = 140): string {
   const line =
     body
       .split('\n')
-      .map((l) =>
-        l
+      .map((line) =>
+        line
           .replace(/(^|\s)#[\wͰ-Ͽἀ-῿]+/g, '')
           .replace(/^[#>*\-\d.\s]+/, '')
           .trim(),
@@ -183,30 +183,29 @@ export function excerpt(body: string, max = 140): string {
   return line.length > max ? `${line.slice(0, max)}…` : line
 }
 
-// A tag's own read: everything tagged with it, minus its empty "#tag" page.
+// A tag's notebook: every note with the tag, without the tag's own "#tag" page.
 export function categoryPool(notes: Note[], cat: string): Note[] {
   return notes.filter((n) => inCategory(n, cat) && noteKind(n) !== 'category')
 }
 
 /**
- * A notebook as one markdown document, for snapshots: fragments in reading
- * order, a quiet date line whenever the day changes, images as references
- * to their home files. #tags are kept as written but the snapshot note itself
- * carries none (see NoteType 'snapshot').
+ * A notebook as one markdown document, for snapshots: the notes in reading order, an italic date
+ * line whenever the day changes, and pictures as links to their files in the home folder.
+ * #tags in the text stay as written, but the snapshot note itself has none (see NoteType 'snapshot').
  */
 export function notebookMarkdown(title: string, notes: Note[]): string {
-  const out: string[] = [`# ${title}`, '']
+  const lines: string[] = [`# ${title}`, '']
   let lastDay = ''
-  for (const n of notes) {
-    const d = new Date(n.created)
-    const day = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+  for (const note of notes) {
+    const created = new Date(note.created)
+    const day = `${created.getFullYear()}-${pad(created.getMonth() + 1)}-${pad(created.getDate())}`
     if (day !== lastDay) {
-      out.push(`*${day}*`, '')
+      lines.push(`*${day}*`, '')
       lastDay = day
     }
-    const pic = n.drawingPath ?? n.mediaPath
-    if (pic) out.push(`![](${pic})`, '')
-    if (n.body.trim()) out.push(n.body.trim(), '')
+    const picture = note.drawingPath ?? note.mediaPath
+    if (picture) lines.push(`![](${picture})`, '')
+    if (note.body.trim()) lines.push(note.body.trim(), '')
   }
-  return out.join('\n').trim() + '\n'
+  return lines.join('\n').trim() + '\n'
 }
