@@ -1,11 +1,11 @@
-// The animated illustrations on the tour pages. Each one is a small mock-up of the real screen.
+// The animated illustrations on the tour pages. Each one is a small mock-up of the real screen, in a
+// bordered block like the terminal snippets on grailnotebook.com.
 
 import type { ReactNode } from 'react'
 import { Text, View } from 'react-native'
 import Animated, { FadeIn, FadeInDown, FadeInRight } from 'react-native-reanimated'
-import { Eyebrow, styles } from '../../ui'
-import { alpha, fonts, useTheme } from '../../theme'
-import { Icon } from '../../icons'
+import { styles } from '../../ui'
+import { fonts, useTheme } from '../../theme'
 import { useReveal } from './useReveal'
 
 export function TourFrame({ children }: { children: ReactNode }) {
@@ -14,9 +14,10 @@ export function TourFrame({ children }: { children: ReactNode }) {
     <View
       style={{
         backgroundColor: colors.inkSurface,
-        borderRadius: 22,
-        padding: 18,
-        gap: 10,
+        borderWidth: 1,
+        borderColor: colors.inkSurface2,
+        padding: 16,
+        gap: 8,
         minHeight: 240,
         justifyContent: 'center',
         overflow: 'hidden',
@@ -38,43 +39,31 @@ function nowTitle() {
 
 /** Page 1: a new note being typed. */
 export function WriteArt() {
-  const { colors, bodyFont } = useTheme()
+  const { colors, body } = useTheme()
   const typed = SAMPLE.slice(0, useReveal(SAMPLE.length, 45, 400))
   const tagStart = typed.indexOf('#book')
   return (
     <TourFrame>
       <View style={[styles.row, { justifyContent: 'space-between' }]}>
-        <Text style={{ fontFamily: fonts.serif, fontSize: 19, color: colors.paper }}>{nowTitle()}</Text>
-        <View
+        <Text style={[styles.text, { fontFamily: fonts.monoBold, color: colors.paper }]}>{nowTitle()}</Text>
+        <Text
           style={[
-            styles.row,
-            { gap: 5, backgroundColor: colors.accent, borderRadius: 10, paddingHorizontal: 9, height: 26 },
+            styles.small,
+            {
+              fontFamily: fonts.monoBold,
+              color: colors.onAccent,
+              backgroundColor: colors.accent,
+              paddingHorizontal: 8,
+              paddingVertical: 2,
+            },
           ]}
         >
-          <Icon.check color={colors.onAccent} size={13} strokeWidth={2.5} />
-          <Text style={{ fontFamily: fonts.sansSemi, fontSize: 12, color: colors.onAccent }}>Save</Text>
-        </View>
-      </View>
-      <View
-        style={[
-          styles.row,
-          {
-            alignSelf: 'flex-start',
-            gap: 5,
-            backgroundColor: colors.ink,
-            borderRadius: 999,
-            paddingHorizontal: 9,
-            paddingVertical: 3,
-          },
-        ]}
-      >
-        <Icon.read size={11} color={colors.accentLight} />
-        <Text style={{ fontFamily: fonts.sans, fontSize: 11, color: colors.paperDimmer }}>
-          Gathered into Read
+          save
         </Text>
       </View>
+      <Text style={[styles.small, { color: colors.paperDimmer }]}>gathered into Read</Text>
       <Text
-        style={{ fontFamily: bodyFont, fontSize: 18, lineHeight: 28, color: colors.paper, minHeight: 84 }}
+        style={{ fontFamily: body.regular, fontSize: 15, lineHeight: 24, color: colors.paper, minHeight: 84 }}
       >
         {tagStart >= 0 ? (
           <>
@@ -84,7 +73,7 @@ export function WriteArt() {
         ) : (
           typed
         )}
-        <Text style={{ color: colors.accentLight }}>▍</Text>
+        <Text style={{ color: colors.accent }}>▍</Text>
       </Text>
     </TourFrame>
   )
@@ -98,31 +87,17 @@ const FRAGMENTS = [
 
 /** Page 2: notes from different days shown one after another in Read. */
 export function ReadArt() {
-  const { colors, bodyFont } = useTheme()
+  const { colors, body } = useTheme()
   const shown = useReveal(FRAGMENTS.length, 650)
   return (
     <TourFrame>
-      <Eyebrow style={{ marginBottom: 2 }}>Read</Eyebrow>
+      <Text style={[styles.text, { fontFamily: fonts.monoBold, color: colors.accentLight }]}>## read</Text>
       {FRAGMENTS.slice(0, shown).map((fragment) => (
-        <Animated.View
-          key={fragment.text}
-          entering={FadeInDown.duration(380)}
-          style={[styles.row, { alignItems: 'flex-start', gap: 10 }]}
-        >
-          <Text
-            style={{
-              width: 44,
-              fontFamily: fonts.sans,
-              fontSize: 11,
-              lineHeight: 26,
-              color: colors.accentLight,
-            }}
-          >
-            {fragment.day}
-          </Text>
-          <Text
-            style={{ flex: 1, fontFamily: bodyFont, fontSize: 16.5, lineHeight: 26, color: colors.paper }}
-          >
+        <Animated.View key={fragment.text} entering={FadeInDown.duration(380)}>
+          {fragment.day ? (
+            <Text style={[styles.small, { color: colors.accentLight }]}>{fragment.day}</Text>
+          ) : null}
+          <Text style={{ fontFamily: body.regular, fontSize: 14, lineHeight: 22, color: colors.paper }}>
             {fragment.text}
           </Text>
         </Animated.View>
@@ -152,82 +127,50 @@ export function TagArt() {
             styles.row,
             {
               gap: 10,
-              borderRadius: 14,
-              paddingHorizontal: 12,
-              paddingVertical: 9,
-              backgroundColor: colors.ink,
-              borderWidth: 1.5,
-              borderColor: highlighted && note.tagged ? colors.accentLight : 'transparent',
+              paddingHorizontal: 10,
+              paddingVertical: 7,
+              borderWidth: 1,
+              borderColor: highlighted && note.tagged ? colors.accentLight : colors.inkSurface2,
               opacity: highlighted && !note.tagged ? 0.4 : 1,
             },
           ]}
         >
-          <Text style={{ flex: 1, fontFamily: fonts.sans, fontSize: 14, color: colors.paper }}>
-            {note.text}
-          </Text>
-          {note.tagged && (
-            <Text style={{ fontFamily: fonts.sans, fontSize: 12.5, color: colors.accentLight }}>#book</Text>
-          )}
+          <Text style={[styles.text, { flex: 1, color: colors.paper }]}>{note.text}</Text>
+          {note.tagged && <Text style={[styles.small, { color: colors.accentLight }]}>#book</Text>}
         </View>
       ))}
       {stage >= 2 && (
-        <Animated.View
+        <Animated.Text
           entering={FadeIn.duration(300)}
-          style={[
-            styles.row,
-            {
-              alignSelf: 'center',
-              gap: 6,
-              backgroundColor: alpha(colors.accent, 0.18),
-              borderRadius: 999,
-              paddingHorizontal: 12,
-              paddingVertical: 6,
-              marginTop: 4,
-            },
-          ]}
+          style={[styles.text, { color: colors.accentLight, marginTop: 4 }]}
         >
-          <Icon.hash size={14} color={colors.accentLight} />
-          <Text style={{ fontFamily: fonts.sansMedium, fontSize: 13, color: colors.accentLight }}>
-            book · 2 notes · its own read
-          </Text>
-        </Animated.View>
+          #book · 2 notes · its own read
+        </Animated.Text>
       )}
     </TourFrame>
   )
 }
 
-const FILES = [
-  { name: '1763460120000.md', icon: 'doc' },
-  { name: '1763461980000.md', icon: 'doc' },
-  { name: '1763461980000-mf2k.png', icon: 'image' },
-  { name: 'grail-settings.json', icon: 'settings' },
-] as const
+const FILES = ['1763460120000.md', '1763461980000.md', '1763461980000-mf2k.png', 'grail-settings.json']
 
-/** Page 5: the files grail writes into the home folder. */
+/** Page 5: the files grail writes into the home folder, as `ls` would list them. */
 export function FilesArt() {
   const { colors } = useTheme()
   const shown = useReveal(FILES.length, 420)
   return (
     <TourFrame>
-      <View style={[styles.row, { gap: 10, marginBottom: 4 }]}>
-        <Icon.library color={colors.accentLight} size={20} />
-        <Text style={{ fontFamily: fonts.sansMedium, fontSize: 15, color: colors.paper }}>your folder</Text>
-      </View>
-      {FILES.slice(0, shown).map((file) => {
-        const FileIcon = Icon[file.icon]
-        return (
-          <Animated.View
-            key={file.name}
-            entering={FadeInRight.duration(300)}
-            style={[styles.row, { gap: 10, paddingLeft: 12 }]}
-          >
-            <FileIcon color={colors.paperDimmer} size={16} />
-            <Text style={{ fontFamily: fonts.mono, fontSize: 12.5, color: colors.paperDim }}>
-              {file.name}
-            </Text>
-          </Animated.View>
-        )
-      })}
+      <Text style={[styles.text, { color: colors.paper }]}>
+        <Text style={{ color: colors.accent }}>$ </Text>ls ~/grail
+      </Text>
+      {FILES.slice(0, shown).map((file) => (
+        <Animated.Text
+          key={file}
+          entering={FadeInRight.duration(300)}
+          style={[styles.text, { color: colors.paperDim }]}
+        >
+          {file}
+        </Animated.Text>
+      ))}
     </TourFrame>
   )
 }

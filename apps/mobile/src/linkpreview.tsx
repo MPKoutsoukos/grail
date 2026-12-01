@@ -7,8 +7,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { Alert, Image, Linking, Text, View } from 'react-native'
 import { Directory, File, Paths } from 'expo-file-system'
 import { Press, styles } from './ui'
-import { alpha, fonts, useTheme } from './theme'
-import { Icon } from './icons'
+import { fonts, useTheme } from './theme'
 import { absoluteUrl, imageFileName, isYouTube, siteOf, summarizePage } from '@grail/core'
 
 export type Preview = { title: string; description: string; site: string; image: string | null; at: number }
@@ -182,8 +181,6 @@ function LinkCard({ url }: { url: string }) {
   const open = () => void Linking.openURL(url)
   const frame = {
     marginVertical: 8,
-    borderRadius: 16,
-    backgroundColor: colors.inkSurface,
     overflow: 'hidden' as const,
     borderWidth: 1,
     borderColor: colors.inkSurface2,
@@ -191,7 +188,7 @@ function LinkCard({ url }: { url: string }) {
 
   if (preview) {
     return (
-      <Press onPress={open} scale={0.98} style={frame}>
+      <Press onPress={open} style={frame}>
         {preview.image ? (
           <Image
             source={{ uri: preview.image }}
@@ -200,21 +197,13 @@ function LinkCard({ url }: { url: string }) {
           />
         ) : null}
         <View style={{ padding: 12, gap: 3 }}>
-          <Text
-            style={{
-              fontFamily: fonts.mono,
-              fontSize: 11,
-              letterSpacing: 0.6,
-              color: colors.paperDimmer,
-              textTransform: 'uppercase',
-            }}
-          >
+          <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: colors.paperDimmer }}>
             {preview.site}
           </Text>
           {preview.title ? (
             <Text
               numberOfLines={2}
-              style={{ fontFamily: fonts.serifMedium, fontSize: 16, lineHeight: 21, color: colors.paper }}
+              style={{ fontFamily: fonts.monoBold, fontSize: 14, lineHeight: 20, color: colors.link }}
             >
               {preview.title}
             </Text>
@@ -222,7 +211,7 @@ function LinkCard({ url }: { url: string }) {
           {preview.description ? (
             <Text
               numberOfLines={2}
-              style={{ fontFamily: fonts.sans, fontSize: 13, lineHeight: 18, color: colors.paperDim }}
+              style={{ fontFamily: fonts.mono, fontSize: 13, lineHeight: 18, color: colors.paperDim }}
             >
               {preview.description}
             </Text>
@@ -234,35 +223,17 @@ function LinkCard({ url }: { url: string }) {
   return (
     <View style={[frame, styles.row, { padding: 12, gap: 10 }]}>
       <Press onPress={open} style={{ flex: 1 }}>
-        <Text style={{ fontFamily: fonts.sansMedium, fontSize: 14, color: colors.paper }}>{site}</Text>
+        <Text style={{ fontFamily: fonts.mono, fontSize: 14, color: colors.paper }}>{site}</Text>
         <Text
           numberOfLines={1}
-          style={{ fontFamily: fonts.sans, fontSize: 12, color: error ? '#f87171' : colors.paperDimmer }}
+          style={{ fontFamily: fonts.mono, fontSize: 12, color: error ? '#ff5f5f' : colors.paperDimmer }}
         >
           {error ?? url}
         </Text>
       </Press>
-      <Press
-        onPress={busy ? undefined : error ? () => void load() : ask}
-        haptic
-        style={[
-          styles.row,
-          {
-            gap: 6,
-            paddingHorizontal: 12,
-            paddingVertical: 8,
-            borderRadius: 12,
-            backgroundColor: alpha(colors.accent, 0.14),
-          },
-        ]}
-      >
-        {busy ? (
-          <Icon.spinner color={colors.accentLight} size={16} />
-        ) : (
-          <Icon.eye color={colors.accentLight} size={16} />
-        )}
-        <Text style={{ fontFamily: fonts.sansMedium, fontSize: 12.5, color: colors.accentLight }}>
-          {busy ? 'Fetching…' : error ? 'Try again' : 'Preview'}
+      <Press onPress={busy ? undefined : error ? () => void load() : ask} haptic hitSlop={8}>
+        <Text style={{ fontFamily: fonts.mono, fontSize: 13, color: colors.accent }}>
+          [{busy ? 'fetching…' : error ? 'try again' : 'preview'}]
         </Text>
       </Press>
     </View>

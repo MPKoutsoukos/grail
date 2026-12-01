@@ -77,12 +77,10 @@ export function RevealImage({
   name,
   visible,
   onOpen,
-  radius = 18,
 }: {
   name: string
   visible: boolean
   onOpen?: (opened: Opened) => void
-  radius?: number
 }) {
   const { colors } = useTheme()
   const aspect = useAspect(name)
@@ -106,7 +104,6 @@ export function RevealImage({
       style={{
         width: '100%',
         aspectRatio: aspect,
-        borderRadius: radius,
         backgroundColor: colors.inkSurface,
         overflow: 'hidden',
         marginVertical: 8,
@@ -218,7 +215,6 @@ function Viewer({ opened, onGone }: { opened: Opened; onGone: () => void }) {
     top: lerp(opened.y, top, progress.value),
     width: lerp(opened.w, width, progress.value),
     height: lerp(opened.h, height, progress.value),
-    borderRadius: lerp(18, 0, progress.value),
     transform: [
       { translateX: panX.value },
       { translateY: panY.value + drag.value },

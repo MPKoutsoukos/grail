@@ -1,4 +1,5 @@
-// Shared UI components. Press animations run on the UI thread via Reanimated.
+// Shared UI components, in the style of grailnotebook.com: monospace, square corners, 1px lines,
+// gold `## headings`.
 
 import type { ReactNode } from 'react'
 import {
@@ -12,49 +13,35 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native'
-import Animated, { useAnimatedStyle, useSharedValue, FadeIn, FadeOut } from 'react-native-reanimated'
-import { pressDown, pressUp, sheetIn } from './motion'
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
+import { sheetIn } from './motion'
 import { alpha, fonts, useTheme } from './theme'
 import { Icon } from './icons'
 
-const APressable = Animated.createAnimatedComponent(Pressable)
-
-/** A Pressable that dips slightly when touched. */
+/** A Pressable that dims while it's held down. */
 export function Press({
   style,
   children,
   haptic,
-  scale = 0.985,
   ...rest
 }: PressableProps & {
   style?: StyleProp<ViewStyle>
   children?: ReactNode
   haptic?: boolean
-  scale?: number
 }) {
-  const pressScale = useSharedValue(1)
-  const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: pressScale.value }] }))
   return (
-    <APressable
+    <Pressable
       {...rest}
-      onPressIn={(e) => {
-        pressScale.value = pressDown(scale)
-        rest.onPressIn?.(e)
-      }}
-      onPressOut={(e) => {
-        pressScale.value = pressUp()
-        rest.onPressOut?.(e)
-      }}
       onPress={(e) => {
         if (haptic) void Haptics.selectionAsync()
         rest.onPress?.(e)
       }}
-      style={[style, pressStyle]}
+      style={({ pressed }) => [style, pressed && { opacity: 0.6 }]}
     >
       {children}
-    </APressable>
+    </Pressable>
   )
 }
 
@@ -75,8 +62,7 @@ export function IconButton({
       onPress={onPress}
       accessibilityLabel={label}
       hitSlop={6}
-      scale={0.9}
-      style={[styles.iconBtn, tint ? { backgroundColor: tint } : null]}
+      style={[styles.iconButton, tint ? { backgroundColor: tint } : null]}
       android_ripple={{ color: alpha(colors.paper, 0.08), borderless: true }}
     >
       {children}
@@ -89,39 +75,36 @@ export function Header({
   sub,
   onBack,
   right,
-  big,
 }: {
   title?: ReactNode
   sub?: string
   onBack?: () => void
   right?: ReactNode
-  big?: boolean
 }) {
   const { colors } = useTheme()
   const insets = useSafeAreaInsets()
   return (
-    <View style={[styles.header, { paddingTop: insets.top + 6, backgroundColor: colors.ink }]}>
+    <View
+      style={[
+        styles.header,
+        { paddingTop: insets.top + 4, backgroundColor: colors.ink, borderBottomColor: colors.inkSurface2 },
+      ]}
+    >
       {onBack && (
         <IconButton onPress={onBack} label="Back">
-          <Icon.back color={colors.paperDim} />
+          <Icon.back color={colors.paperDim} size={20} />
         </IconButton>
       )}
-      <View style={{ flex: 1, paddingLeft: onBack ? 2 : 8 }}>
+      <View style={{ flex: 1, paddingLeft: onBack ? 0 : 8 }}>
         {typeof title === 'string' ? (
-          <Text
-            numberOfLines={1}
-            style={{ fontFamily: fonts.serif, fontSize: big ? 28 : 22, color: colors.paper }}
-          >
+          <Text numberOfLines={1} style={[styles.text, { fontFamily: fonts.monoBold, color: colors.paper }]}>
             {title}
           </Text>
         ) : (
           title
         )}
         {sub ? (
-          <Text
-            numberOfLines={1}
-            style={{ fontFamily: fonts.sans, fontSize: 12, color: colors.paperDimmer, marginTop: 1 }}
-          >
+          <Text numberOfLines={1} style={[styles.small, { color: colors.paperDimmer }]}>
             {sub}
           </Text>
         ) : null}
@@ -131,40 +114,28 @@ export function Header({
   )
 }
 
-export function Eyebrow({
-  children,
-  color,
-  style,
-}: {
-  children: ReactNode
-  color?: string
-  style?: StyleProp<ViewStyle>
-}) {
+/** A section heading, like the website's: `## your notes`, in gold. */
+export function Heading({ children, style }: { children: string; style?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme()
   return (
     <View style={style}>
-      <Text
-        style={{
-          fontFamily: fonts.mono,
-          fontSize: 11,
-          letterSpacing: 1.6,
-          textTransform: 'uppercase',
-          color: color ?? colors.paperDimmer,
-        }}
-      >
-        {children}
+      <Text style={[styles.text, { fontFamily: fonts.monoBold, color: colors.accentLight }]}>
+        ## {children.toLowerCase()}
       </Text>
     </View>
   )
 }
 
+/** A small dimmed label. */
+export function Label({ children, color }: { children: ReactNode; color?: string }) {
+  const { colors } = useTheme()
+  return <Text style={[styles.small, { color: color ?? colors.paperDimmer }]}>{children}</Text>
+}
+
+/** A box with a 1px border. */
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme()
-  return (
-    <View style={[{ backgroundColor: colors.inkSurface, borderRadius: 20, overflow: 'hidden' }, style]}>
-      {children}
-    </View>
-  )
+  return <View style={[styles.card, { borderColor: colors.inkSurface2 }, style]}>{children}</View>
 }
 
 export function Row({
@@ -185,19 +156,9 @@ export function Row({
     <View style={styles.rowItem}>
       {icon}
       <View style={{ flex: 1 }}>
-        <Text style={{ fontFamily: fonts.sans, fontSize: 15.5, color: colors.paper }}>{title}</Text>
+        <Text style={[styles.text, { color: colors.paper }]}>{title}</Text>
         {hint ? (
-          <Text
-            style={{
-              fontFamily: fonts.sans,
-              fontSize: 12.5,
-              color: colors.paperDimmer,
-              marginTop: 2,
-              lineHeight: 17,
-            }}
-          >
-            {hint}
-          </Text>
+          <Text style={[styles.small, { color: colors.paperDimmer, marginTop: 2 }]}>{hint}</Text>
         ) : null}
       </View>
       {right}
@@ -212,43 +173,35 @@ export function Row({
   )
 }
 
+/** A dashed line between rows, like the website's tables. */
 export function Divider() {
   const { colors } = useTheme()
-  return (
-    <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.inkSurface2, marginLeft: 16 }} />
-  )
+  return <View style={[styles.divider, { borderColor: colors.inkSurface2 }]} />
 }
 
 export function SearchField({
   value,
   onChange,
-  placeholder = 'Search notes',
-  mono,
+  placeholder = 'search notes',
 }: {
   value: string
-  onChange: (v: string) => void
+  onChange: (value: string) => void
   placeholder?: string
-  mono?: boolean
 }) {
   const { colors } = useTheme()
   return (
-    <View style={[styles.search, { backgroundColor: colors.inkSurface }]}>
-      <Icon.search color={colors.paperDimmer} size={18} />
+    <View style={[styles.search, { borderColor: colors.inkSurface2 }]}>
+      <Text style={[styles.text, { fontFamily: fonts.monoBold, color: colors.accent }]}>/</Text>
       <TextInput
         value={value}
         onChangeText={onChange}
         placeholder={placeholder}
         placeholderTextColor={colors.paperDimmer}
-        selectionColor={alpha(colors.accentLight, 0.5)}
+        selectionColor={alpha(colors.accent, 0.5)}
         autoCorrect={false}
+        autoCapitalize="none"
         returnKeyType="search"
-        style={{
-          flex: 1,
-          color: colors.paper,
-          fontFamily: mono ? fonts.mono : fonts.sans,
-          fontSize: mono ? 14 : 15.5,
-          paddingVertical: 12,
-        }}
+        style={[styles.text, { flex: 1, color: colors.paper, paddingVertical: 10 }]}
       />
       {value ? (
         <IconButton onPress={() => onChange('')} label="Clear">
@@ -273,55 +226,37 @@ export function Button({
   disabled?: boolean
 }) {
   const { colors } = useTheme()
-  const bg = kind === 'primary' ? colors.accent : colors.inkSurface
-  const fg = kind === 'primary' ? colors.onAccent : kind === 'danger' ? '#f87171' : colors.paper
+  const primary = kind === 'primary'
+  const textColor = primary ? colors.onAccent : kind === 'danger' ? '#ff5f5f' : colors.paper
   return (
     <Press
       onPress={onPress}
       disabled={disabled}
       haptic
-      style={[styles.btn, { backgroundColor: bg, opacity: disabled ? 0.5 : 1 }]}
+      style={[
+        styles.button,
+        primary
+          ? { backgroundColor: colors.accent, borderColor: colors.accent }
+          : { borderColor: colors.inkSurface2 },
+        disabled && { opacity: 0.5 },
+      ]}
     >
       {icon}
-      <Text style={{ fontFamily: fonts.sansSemi, fontSize: 15, color: fg }}>{title}</Text>
+      <Text style={[styles.text, { fontFamily: fonts.monoBold, color: textColor }]}>{title}</Text>
     </Press>
   )
 }
 
-export function Empty({ icon, title, children }: { icon: ReactNode; title: string; children?: ReactNode }) {
+export function Empty({ title, children }: { title: string; children?: ReactNode }) {
   const { colors } = useTheme()
   return (
-    <Animated.View
-      entering={FadeIn.duration(260)}
-      style={{ alignItems: 'center', paddingVertical: 72, paddingHorizontal: 28 }}
-    >
-      <View
-        style={{
-          width: 56,
-          height: 56,
-          borderRadius: 18,
-          backgroundColor: colors.inkSurface,
-          alignItems: 'center',
-          justifyContent: 'center',
-          marginBottom: 16,
-        }}
-      >
-        {icon}
-      </View>
-      <Text style={{ fontFamily: fonts.serif, fontSize: 21, color: colors.paper, textAlign: 'center' }}>
+    <Animated.View entering={FadeIn.duration(200)} style={{ paddingVertical: 48, paddingHorizontal: 8 }}>
+      <Text style={[styles.text, { color: colors.paperDim }]}>
+        <Text style={{ color: colors.paperDimmer }}># </Text>
         {title}
       </Text>
       {children ? (
-        <Text
-          style={{
-            fontFamily: fonts.sans,
-            fontSize: 14,
-            lineHeight: 21,
-            color: colors.paperDimmer,
-            textAlign: 'center',
-            marginTop: 8,
-          }}
-        >
+        <Text style={[styles.small, { color: colors.paperDimmer, marginTop: 6, lineHeight: 19 }]}>
           {children}
         </Text>
       ) : null}
@@ -349,10 +284,16 @@ export function Sheet({
         <Pressable onPress={onClose} style={styles.backdrop}>
           <Animated.View
             entering={sheetIn}
-            style={[styles.sheet, { backgroundColor: colors.inkSurface, paddingBottom: insets.bottom + 12 }]}
+            style={[
+              styles.sheet,
+              {
+                backgroundColor: colors.inkSurface,
+                borderTopColor: colors.inkSurface2,
+                paddingBottom: insets.bottom + 8,
+              },
+            ]}
           >
-            <View style={[styles.handle, { backgroundColor: colors.inkSurface2 }]} />
-            {title ? <Eyebrow style={{ paddingHorizontal: 16, paddingBottom: 4 }}>{title}</Eyebrow> : null}
+            {title ? <Heading style={{ paddingHorizontal: 16, paddingBottom: 4 }}>{title}</Heading> : null}
             {children}
           </Animated.View>
         </Pressable>
@@ -363,34 +304,43 @@ export function Sheet({
 
 export const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingBottom: 8 },
-  iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  text: { fontFamily: fonts.mono, fontSize: 14, lineHeight: 21 },
+  small: { fontFamily: fonts.mono, fontSize: 12, lineHeight: 17 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 4,
+    paddingBottom: 4,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  card: { borderWidth: 1 },
   rowItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    gap: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
   },
+  divider: { borderTopWidth: 1, borderStyle: 'dashed' },
   search: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    borderRadius: 18,
-    paddingLeft: 14,
-    paddingRight: 4,
+    gap: 8,
+    borderWidth: 1,
+    paddingLeft: 12,
+    paddingRight: 2,
   },
-  btn: {
-    height: 50,
-    borderRadius: 16,
+  button: {
+    height: 44,
+    borderWidth: 1,
     flexDirection: 'row',
     gap: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 18,
+    paddingHorizontal: 16,
   },
   page: { paddingHorizontal: 16 },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' },
-  sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 10 },
-  handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, marginBottom: 8 },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
+  sheet: { borderTopWidth: 1, paddingTop: 12 },
 })

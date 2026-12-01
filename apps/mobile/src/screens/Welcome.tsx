@@ -5,8 +5,8 @@ import { useState } from 'react'
 import { Text, View } from 'react-native'
 import Animated, { FadeIn, FadeInDown, FadeInRight } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Button, Press, styles } from '../ui'
-import { alpha, fonts, useTheme } from '../theme'
+import { Button, Heading, Press, styles } from '../ui'
+import { useTheme } from '../theme'
 import { Wordmark } from '../icons'
 import type { Data } from '../data'
 import { FolderChoice } from './HomeFolder'
@@ -16,7 +16,7 @@ import { GesturesArt } from './welcome/GesturesArt'
 const TOUR: { title: string; line: string; Art: () => React.ReactElement }[] = [
   {
     title: 'Write it down',
-    line: 'Tap + and write. Every note is dated, so it needs no title and no place. Save keeps it and closes the note (it also saves as you type).',
+    line: 'Tap + new and write. Every note is dated, so it needs no title and no place. Save keeps it and closes the note (it also saves as you type).',
     Art: WriteArt,
   },
   {
@@ -96,8 +96,8 @@ function TourPage({
   const { colors } = useTheme()
   const insets = useSafeAreaInsets()
   const { title, line, Art } = TOUR[page]
-  let nextLabel = 'Next'
-  if (page === LAST_PAGE) nextLabel = tourOnly ? 'Done' : 'Choose a folder'
+  let nextLabel = 'next'
+  if (page === LAST_PAGE) nextLabel = tourOnly ? 'done' : 'choose a folder'
 
   return (
     <View
@@ -106,46 +106,34 @@ function TourPage({
         backgroundColor: colors.ink,
         paddingTop: insets.top + 12,
         paddingBottom: insets.bottom + 16,
-        paddingHorizontal: 24,
+        paddingHorizontal: 20,
       }}
     >
       <View style={[styles.row, { justifyContent: 'space-between', height: 44 }]}>
-        <Wordmark size={26} color={colors.accentLight} />
-        <Press onPress={onClose} style={{ padding: 10 }}>
-          <Text style={{ fontFamily: fonts.sans, fontSize: 14, color: colors.paperDimmer }}>
-            {tourOnly ? 'Close' : 'Skip'}
-          </Text>
+        <Wordmark size={28} color={colors.accentLight} />
+        <Text style={[styles.small, { color: colors.paperDimmer }]}>
+          [{page + 1}/{TOUR.length}]
+        </Text>
+        <Press onPress={onClose} hitSlop={10}>
+          <Text style={[styles.text, { color: colors.paperDimmer }]}>{tourOnly ? '[close]' : '[skip]'}</Text>
         </Press>
       </View>
       <Animated.View
         key={page}
         entering={FadeInRight.duration(260)}
-        style={{ flex: 1, justifyContent: 'center', gap: 28 }}
+        style={{ flex: 1, justifyContent: 'center', gap: 20 }}
       >
         <Art />
-        <View>
-          <Text
-            style={{
-              fontFamily: fonts.serif,
-              fontSize: 32,
-              lineHeight: 38,
-              color: colors.paper,
-              marginBottom: 8,
-            }}
-          >
-            {title}
-          </Text>
-          <Text style={{ fontFamily: fonts.sans, fontSize: 16.5, lineHeight: 25, color: colors.paperDim }}>
-            {line}
-          </Text>
+        <View style={{ gap: 6 }}>
+          <Heading>{title}</Heading>
+          <Text style={[styles.text, { color: colors.paperDim }]}>{line}</Text>
         </View>
       </Animated.View>
-      <PageDots count={TOUR.length} current={page} />
       <View style={[styles.row, { gap: 10, marginTop: 20 }]}>
-        {/* On the first page "Back" returns to the welcome page, which the tourOnly mode doesn't have. */}
+        {/* On the first page "back" returns to the welcome page, which the tourOnly mode doesn't have. */}
         {(page > 0 || !tourOnly) && (
           <View style={{ flex: 1 }}>
-            <Button kind="quiet" title="Back" onPress={onBack} />
+            <Button kind="quiet" title="back" onPress={onBack} />
           </View>
         )}
         <View style={{ flex: 2 }}>
@@ -156,28 +144,9 @@ function TourPage({
   )
 }
 
-function PageDots({ count, current }: { count: number; current: number }) {
-  const { colors } = useTheme()
-  return (
-    <View style={[styles.row, { gap: 6, justifyContent: 'center' }]}>
-      {Array.from({ length: count }, (_, i) => (
-        <View
-          key={i}
-          style={{
-            width: i === current ? 18 : 6,
-            height: 6,
-            borderRadius: 3,
-            backgroundColor: i === current ? colors.accentLight : colors.inkSurface2,
-          }}
-        />
-      ))}
-    </View>
-  )
-}
+const POINTS = ['one place for every idea', 'catch it the moment it arrives', 'read it back as one story']
 
-const POINTS = ['One place for every idea', 'Catch it the moment it arrives', 'Read it back as one story']
-
-/** The first screen on first run: what grail is, then the tour or straight to the folder choice. */
+/** The first screen on first run, like the website's header: what grail is, then the tour or straight to the folder choice. */
 function WelcomePage({ onTour, onSkip }: { onTour: () => void; onSkip: () => void }) {
   const { colors } = useTheme()
   const insets = useSafeAreaInsets()
@@ -188,7 +157,7 @@ function WelcomePage({ onTour, onSkip }: { onTour: () => void; onSkip: () => voi
         backgroundColor: colors.ink,
         paddingTop: insets.top + 24,
         paddingBottom: insets.bottom + 16,
-        paddingHorizontal: 28,
+        paddingHorizontal: 20,
       }}
     >
       <View style={{ flex: 1, justifyContent: 'center' }}>
@@ -197,69 +166,34 @@ function WelcomePage({ onTour, onSkip }: { onTour: () => void; onSkip: () => voi
         </Animated.View>
         <Animated.Text
           entering={FadeInDown.delay(250).duration(450)}
-          style={{
-            fontFamily: fonts.serif,
-            fontSize: 38,
-            lineHeight: 44,
-            color: colors.paper,
-            marginTop: 18,
-          }}
+          style={[styles.text, { color: colors.paper, marginTop: 12 }]}
         >
-          Welcome to your grail diary.
+          <Text style={{ color: colors.accent }}>$ </Text>grail --about
         </Animated.Text>
         <Animated.Text
           entering={FadeInDown.delay(450).duration(450)}
-          style={{
-            fontFamily: fonts.sans,
-            fontSize: 16.5,
-            lineHeight: 25,
-            color: colors.paperDim,
-            marginTop: 12,
-          }}
+          style={[styles.text, { color: colors.paper, marginTop: 4 }]}
         >
-          A notebook for catching every idea, and reading them back until the good ones add up.
+          a notebook for catching every idea, and reading them back until the good ones add up.
         </Animated.Text>
-        <View style={{ marginTop: 28, gap: 12 }}>
+        <View style={{ marginTop: 20, gap: 4 }}>
           {POINTS.map((point, i) => (
-            <Animated.View
+            <Animated.Text
               key={point}
               entering={FadeInDown.delay(700 + i * 160).duration(400)}
-              style={[styles.row, { gap: 12 }]}
+              style={[styles.text, { color: colors.paper }]}
             >
-              <View
-                style={{
-                  width: 26,
-                  height: 26,
-                  borderRadius: 9,
-                  backgroundColor: alpha(colors.accent, 0.18),
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: colors.accentLight }}>
-                  {i + 1}
-                </Text>
-              </View>
-              <Text style={{ fontFamily: fonts.sansMedium, fontSize: 15.5, color: colors.paper }}>
-                {point}
-              </Text>
-            </Animated.View>
+              <Text style={{ color: colors.paperDimmer }}>- </Text>
+              {point}
+            </Animated.Text>
           ))}
         </View>
       </View>
       <Animated.View entering={FadeIn.delay(1100).duration(400)} style={{ gap: 10 }}>
-        <Button title="Show me around" onPress={onTour} />
-        <Button kind="quiet" title="Skip the tour" onPress={onSkip} />
-        <Text
-          style={{
-            fontFamily: fonts.sans,
-            fontSize: 12,
-            color: colors.paperDimmer,
-            textAlign: 'center',
-            marginTop: 6,
-          }}
-        >
-          Free and open source. No account, no ads, no tracking.
+        <Button title="show me around" onPress={onTour} />
+        <Button kind="quiet" title="skip the tour" onPress={onSkip} />
+        <Text style={[styles.small, { color: colors.paperDimmer, marginTop: 6 }]}>
+          free and open source. no account, no ads, no tracking.
         </Text>
       </Animated.View>
     </View>

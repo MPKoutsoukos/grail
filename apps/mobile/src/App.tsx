@@ -6,10 +6,9 @@ import { useFonts } from 'expo-font'
 import { Newsreader_400Regular } from '@expo-google-fonts/newsreader/400Regular'
 import { Newsreader_400Regular_Italic } from '@expo-google-fonts/newsreader/400Regular_Italic'
 import { Newsreader_500Medium } from '@expo-google-fonts/newsreader/500Medium'
-import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular'
-import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium'
-import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold'
 import { JetBrainsMono_400Regular } from '@expo-google-fonts/jetbrains-mono/400Regular'
+import { JetBrainsMono_400Regular_Italic } from '@expo-google-fonts/jetbrains-mono/400Regular_Italic'
+import { JetBrainsMono_700Bold } from '@expo-google-fonts/jetbrains-mono/700Bold'
 import { DataProvider, type Data } from './data'
 import { PreviewsProvider } from './linkpreview'
 import { ThemeProvider, palette } from './theme'
@@ -22,10 +21,9 @@ export default function App() {
     Newsreader_400Regular,
     Newsreader_400Regular_Italic,
     Newsreader_500Medium,
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
     JetBrainsMono_400Regular,
+    JetBrainsMono_400Regular_Italic,
+    JetBrainsMono_700Bold,
   })
 
   const screen = (data: Data) => {

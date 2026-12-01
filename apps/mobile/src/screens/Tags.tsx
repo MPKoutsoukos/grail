@@ -2,8 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { FlatList, Text, View } from 'react-native'
 import { taggedNotes, collectTags, isQueryActive, matchesQuery, matchesText, type Note } from '@grail/core'
 import { Empty, Header, Press, SearchField, styles } from '../ui'
-import { alpha, fonts, useTheme } from '../theme'
-import { Icon } from '../icons'
+import { useTheme } from '../theme'
 import { NoteRow } from './NoteRow'
 
 export function TagsScreen({
@@ -33,9 +32,9 @@ export function TagsScreen({
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.ink }}>
-      <Header title="Tags" sub={`${tags.length} in use`} right={header} />
-      <View style={{ paddingHorizontal: 16, marginBottom: 12 }}>
-        <SearchField value={query} onChange={setQuery} placeholder="#npcs #lore -#draft  OR  words" mono />
+      <Header title="tags" sub={`${tags.length} in use`} right={header} />
+      <View style={{ paddingHorizontal: 16, marginTop: 12, marginBottom: 8 }}>
+        <SearchField value={query} onChange={setQuery} placeholder="#npcs #lore -#draft OR words" />
       </View>
       {searching ? (
         <FlatList
@@ -43,13 +42,13 @@ export function TagsScreen({
           keyExtractor={(note) => note.id}
           renderItem={renderNote}
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 140 }}
-          ListEmptyComponent={<Empty icon={<Icon.search color={colors.accentLight} />} title="No matches" />}
+          ListEmptyComponent={<Empty title="No matches" />}
         />
       ) : (
         <FlatList
           data={tags}
           keyExtractor={(tag) => tag.name}
-          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 140, gap: 8 }}
+          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 140 }}
           renderItem={({ item }) => (
             <TagRow
               name={item.name}
@@ -59,9 +58,7 @@ export function TagsScreen({
             />
           )}
           ListEmptyComponent={
-            <Empty icon={<Icon.hash color={colors.accentLight} />} title="No tags yet">
-              Write #places anywhere in a note to start one.
-            </Empty>
+            <Empty title="No tags yet">Write #places anywhere in a note to start one.</Empty>
           }
         />
       )}
@@ -69,7 +66,7 @@ export function TagsScreen({
   )
 }
 
-/** One tag, with a bar behind it showing how many notes it has compared to the biggest tag. */
+/** One tag: its name, how many notes it has, and a bar comparing that to the biggest tag. */
 function TagRow({
   name,
   count,
@@ -82,27 +79,26 @@ function TagRow({
   onPress: () => void
 }) {
   const { colors } = useTheme()
+  const bar = '■'.repeat(Math.max(1, Math.round(share * 10)))
   return (
     <Press
       onPress={onPress}
-      scale={0.985}
-      style={{ borderRadius: 18, overflow: 'hidden', backgroundColor: colors.inkSurface }}
+      style={[
+        styles.row,
+        {
+          paddingVertical: 10,
+          gap: 12,
+          borderBottomWidth: 1,
+          borderStyle: 'dashed',
+          borderColor: colors.inkSurface2,
+        },
+      ]}
     >
-      <View
-        style={{
-          position: 'absolute',
-          left: 0,
-          top: 0,
-          bottom: 0,
-          width: `${share * 100}%`,
-          backgroundColor: alpha(colors.accent, 0.12),
-        }}
-      />
-      <View style={[styles.row, { paddingHorizontal: 16, paddingVertical: 15, gap: 12 }]}>
-        <Icon.hash color={colors.accentLight} size={18} />
-        <Text style={{ flex: 1, fontFamily: fonts.sans, fontSize: 16, color: colors.paper }}>{name}</Text>
-        <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: colors.paperDimmer }}>{count}</Text>
-      </View>
+      <Text style={[styles.text, { flex: 1, color: colors.accentLight }]}>#{name}</Text>
+      <Text style={[styles.small, { color: colors.accent }]}>{bar}</Text>
+      <Text style={[styles.small, { color: colors.paperDimmer, minWidth: 24, textAlign: 'right' }]}>
+        {count}
+      </Text>
     </Press>
   )
 }
@@ -136,40 +132,21 @@ export function TagScreen({
         onBack={onBack}
         right={
           tagged.length ? (
-            <Press
-              onPress={onRead}
-              style={[
-                styles.row,
-                {
-                  gap: 6,
-                  backgroundColor: colors.inkSurface,
-                  borderRadius: 999,
-                  paddingHorizontal: 14,
-                  height: 38,
-                  marginRight: 6,
-                },
-              ]}
-            >
-              <Icon.read color={colors.accentLight} size={18} />
-              <Text style={{ fontFamily: fonts.sansMedium, color: colors.accentLight }}>Read</Text>
+            <Press onPress={onRead} hitSlop={6} style={{ paddingHorizontal: 10, paddingVertical: 8 }}>
+              <Text style={[styles.text, { color: colors.accentLight }]}>[read]</Text>
             </Press>
           ) : null
         }
       />
-      <View style={{ paddingHorizontal: 16, marginBottom: 12 }}>
-        <SearchField value={query} onChange={setQuery} placeholder={`Search #${tag}`} />
+      <View style={{ paddingHorizontal: 16, marginTop: 12, marginBottom: 8 }}>
+        <SearchField value={query} onChange={setQuery} placeholder={`search #${tag}`} />
       </View>
       <FlatList
         data={shown}
         keyExtractor={(note) => note.id}
         renderItem={renderNote}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 60 }}
-        ListEmptyComponent={
-          <Empty
-            icon={<Icon.hash color={colors.accentLight} />}
-            title={tagged.length ? 'Nothing matches' : 'Nothing tagged yet'}
-          />
-        }
+        ListEmptyComponent={<Empty title={tagged.length ? 'Nothing matches' : 'Nothing tagged yet'} />}
       />
     </View>
   )

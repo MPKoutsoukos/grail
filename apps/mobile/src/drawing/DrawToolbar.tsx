@@ -1,17 +1,8 @@
-import { Alert, View } from 'react-native'
-import {
-  BrushCleaning,
-  Circle,
-  Eraser,
-  Minus,
-  Pencil,
-  RectangleHorizontal,
-  Redo2,
-  Undo2,
-} from 'lucide-react-native'
+import { Alert, Text, View } from 'react-native'
+import { Circle, Eraser, Minus, Pencil, RectangleHorizontal } from 'lucide-react-native'
 import { DRAWING_COLORS, DRAWING_SIZES, type Tool } from '@grail/core'
-import { IconButton, Press, styles } from '../ui'
-import { alpha, useTheme } from '../theme'
+import { Press, styles } from '../ui'
+import { useTheme } from '../theme'
 import { STROKE } from '../icons'
 
 const TOOLS: { tool: Tool; Icon: typeof Pencil; label: string }[] = [
@@ -49,12 +40,18 @@ export function DrawToolbar({
   onClear: () => void
 }) {
   const { colors } = useTheme()
-  const bar = {
-    justifyContent: 'space-between',
-    backgroundColor: colors.inkSurface,
-    borderRadius: 18,
-  } as const
-  const enabledColor = (enabled: boolean) => (enabled ? colors.paperDim : alpha(colors.paperDim, 0.3))
+  const bar = { justifyContent: 'space-between', borderTopWidth: 1, borderColor: colors.inkSurface2 } as const
+  const action = (label: string, onPress: () => void, enabled = true) => (
+    <Press
+      onPress={onPress}
+      disabled={!enabled}
+      accessibilityLabel={label}
+      hitSlop={6}
+      style={{ paddingHorizontal: 4 }}
+    >
+      <Text style={[styles.text, { color: enabled ? colors.paperDim : colors.inkSurface2 }]}>[{label}]</Text>
+    </Press>
+  )
 
   const confirmClear = () =>
     Alert.alert('Clear the whole drawing?', undefined, [
@@ -63,19 +60,17 @@ export function DrawToolbar({
     ])
 
   return (
-    <View style={{ marginHorizontal: 12, marginTop: 10, gap: 8 }}>
-      <View style={[styles.row, bar, { padding: 6 }]}>
+    <View style={{ marginHorizontal: 12, marginTop: 8 }}>
+      <View style={[styles.row, bar, { paddingVertical: 4 }]}>
         <View style={[styles.row, { gap: 2 }]}>
           {TOOLS.map(({ tool: value, Icon, label }) => (
             <Press
               key={value}
               onPress={() => onTool(value)}
               accessibilityLabel={label}
-              scale={0.9}
               style={{
                 width: 42,
                 height: 42,
-                borderRadius: 14,
                 alignItems: 'center',
                 justifyContent: 'center',
                 backgroundColor: tool === value ? colors.accent : 'transparent',
@@ -90,19 +85,13 @@ export function DrawToolbar({
           ))}
         </View>
         <View style={[styles.row, { gap: 2 }]}>
-          <IconButton label="Undo" onPress={onUndo}>
-            <Undo2 size={20} strokeWidth={STROKE} color={enabledColor(canUndo)} />
-          </IconButton>
-          <IconButton label="Redo" onPress={onRedo}>
-            <Redo2 size={20} strokeWidth={STROKE} color={enabledColor(canRedo)} />
-          </IconButton>
-          <IconButton label="Clear" onPress={confirmClear}>
-            <BrushCleaning size={20} strokeWidth={STROKE} color={colors.paperDim} />
-          </IconButton>
+          {action('undo', onUndo, canUndo)}
+          {action('redo', onRedo, canRedo)}
+          {action('clear', confirmClear)}
         </View>
       </View>
 
-      <View style={[styles.row, bar, { paddingVertical: 8, paddingHorizontal: 12 }]}>
+      <View style={[styles.row, bar, { paddingVertical: 8 }]}>
         <View style={[styles.row, { gap: 10 }]}>
           {DRAWING_COLORS.map((swatch) => {
             // The eraser has no colour, so no swatch is selected while it's in use.
@@ -112,14 +101,12 @@ export function DrawToolbar({
                 key={swatch}
                 onPress={() => onColor(swatch)}
                 accessibilityLabel={`Colour ${swatch}`}
-                scale={0.85}
                 style={{
                   width: 28,
                   height: 28,
-                  borderRadius: 14,
                   backgroundColor: swatch,
-                  borderWidth: selected ? 3 : 1,
-                  borderColor: selected ? colors.accentLight : 'rgba(0,0,0,0.3)',
+                  borderWidth: selected ? 3 : 0,
+                  borderColor: colors.paper,
                 }}
               />
             )
@@ -133,17 +120,15 @@ export function DrawToolbar({
                 key={size}
                 onPress={() => onStrokeWidth(size)}
                 accessibilityLabel={`Size ${size}`}
-                scale={0.85}
                 style={{
                   width: 30,
                   height: 30,
-                  borderRadius: 10,
                   alignItems: 'center',
                   justifyContent: 'center',
                   backgroundColor: strokeWidth === size ? colors.inkSurface2 : 'transparent',
                 }}
               >
-                <View style={{ width: dot, height: dot, borderRadius: 10, backgroundColor: colors.paper }} />
+                <View style={{ width: dot, height: dot, backgroundColor: colors.paper }} />
               </Press>
             )
           })}

@@ -10,7 +10,6 @@ import { scheduleOnRN } from 'react-native-worklets'
 import * as Haptics from 'expo-haptics'
 import { EASE_OUT } from './motion'
 import { fonts, useTheme } from './theme'
-import { Icon } from './icons'
 
 /** How far (px) the row has to be dragged before letting go triggers the action. */
 const THRESHOLD = 96
@@ -23,7 +22,7 @@ export function SwipeRow({
   children,
   onLeft,
   onRight,
-  rightLabel = 'Move',
+  rightLabel = 'move',
 }: {
   children: ReactNode
   onLeft: () => void
@@ -87,10 +86,7 @@ export function SwipeRow({
           deleteLabelStyle,
         ]}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Text style={{ fontFamily: fonts.sansMedium, fontSize: 13, color: '#f87171' }}>Delete</Text>
-          <Icon.trash color="#f87171" size={20} />
-        </View>
+        <Text style={{ fontFamily: fonts.mono, fontSize: 13, color: '#ff5f5f' }}>delete &lt;</Text>
       </Animated.View>
       {canRight && (
         <Animated.View
@@ -99,12 +95,9 @@ export function SwipeRow({
             moveLabelStyle,
           ]}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Icon.chapters color={colors.accentLight} size={20} />
-            <Text style={{ fontFamily: fonts.sansMedium, fontSize: 13, color: colors.accentLight }}>
-              {rightLabel}
-            </Text>
-          </View>
+          <Text style={{ fontFamily: fonts.mono, fontSize: 13, color: colors.accent }}>
+            &gt; {rightLabel}
+          </Text>
         </Animated.View>
       )}
       <GestureDetector gesture={pan}>

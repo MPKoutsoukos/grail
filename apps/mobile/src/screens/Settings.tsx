@@ -1,23 +1,21 @@
-import type { ReactNode } from 'react'
-import { ScrollView, Switch, Text, View } from 'react-native'
-import { PRESETS, type Theme } from '@grail/core'
-import { Card, Divider, Eyebrow, Header, Press, Row, styles } from '../ui'
+import { ScrollView, Text, View } from 'react-native'
+import { PRESETS } from '@grail/core'
+import { Divider, Header, Heading, Press, Row, styles } from '../ui'
 import { fonts, useTheme, type ReadingFont } from '../theme'
-import { Icon } from '../icons'
 import type { Data, ReadLayout } from '../data'
 import { folderLabel } from '../homeFolder'
 
-const READING_FONTS: { id: ReadingFont; family: string }[] = [
-  { id: 'serif', family: fonts.serif },
-  { id: 'sans', family: fonts.sans },
-  { id: 'mono', family: fonts.mono },
+const READING_FONTS: { id: ReadingFont; name: string; family: string }[] = [
+  { id: 'mono', name: 'mono', family: fonts.mono },
+  { id: 'serif', name: 'serif', family: fonts.serif },
+  { id: 'sans', name: 'sans', family: 'sans-serif' },
 ]
 
-const TEMPLATES: { id: ReadLayout; name: string; hint: string }[] = [
-  { id: 'manuscript', name: 'Manuscript', hint: 'continuous prose' },
-  { id: 'timeline', name: 'Timeline', hint: 'date markers' },
-  { id: 'codex', name: 'Codex', hint: 'by tag' },
-  { id: 'cards', name: 'Cards', hint: 'boxed' },
+const LAYOUTS: { id: ReadLayout; name: string; hint: string }[] = [
+  { id: 'manuscript', name: 'manuscript', hint: 'one continuous text' },
+  { id: 'timeline', name: 'timeline', hint: 'a date over each day' },
+  { id: 'codex', name: 'codex', hint: 'grouped by tag' },
+  { id: 'cards', name: 'cards', hint: 'a box around each note' },
 ]
 
 export function SettingsScreen({
@@ -35,230 +33,175 @@ export function SettingsScreen({
 }) {
   const { colors } = useTheme()
   const { settings, updateSetting } = data
-  // A theme from an older version that is no longer a preset still shows, so it stays selectable.
+  // An imported theme isn't a preset, but it should still show as the selected one.
   const themes = PRESETS.some((preset) => preset.id === settings.theme.id)
     ? PRESETS
     : [...PRESETS, settings.theme]
   const folder = folderLabel(data.folder)
-  const chevron = <Icon.chevronRight color={colors.paperDimmer} size={18} />
-  const optionStyle = (selected: boolean) => ({
-    borderRadius: 14,
-    backgroundColor: colors.ink,
-    borderWidth: 2,
-    borderColor: selected ? colors.accentLight : 'transparent',
-  })
+  const more = <Text style={[styles.text, { color: colors.paperDimmer }]}>&gt;</Text>
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.ink }}>
-      <Header title="Settings" onBack={onBack} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60, gap: 8 }}>
-        <Eyebrow style={{ marginLeft: 4 }}>Your notes</Eyebrow>
-        <Card style={{ marginBottom: 18 }}>
+      <Header title="settings" onBack={onBack} />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 60 }}>
+        <Section title="Your notes">
           <Row
-            icon={<Icon.library color={colors.paperDim} />}
-            title="Home folder"
-            hint={`${folder.title}\n${folder.detail}`}
-            right={chevron}
+            title="home folder"
+            hint={`${folder.title} · ${folder.detail}`}
+            right={more}
             onPress={onOpenHome}
           />
           <Divider />
           <Row
-            icon={<Icon.sparkle color={colors.paperDim} />}
-            title="Show the tour"
-            hint="The illustrated introduction from the first start"
-            right={chevron}
+            title="show the tour"
+            hint="the introduction from the first start"
+            right={more}
             onPress={onOpenTour}
           />
-        </Card>
+        </Section>
 
-        <Eyebrow style={{ marginLeft: 4 }}>Theme</Eyebrow>
-        <Card style={{ padding: 12, marginBottom: 18 }}>
-          <View
-            style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 }}
-          >
-            {themes.map((theme) => (
-              <ThemeSwatch
-                key={theme.id}
-                theme={theme}
-                selected={settings.theme.id === theme.id}
-                onPress={() => updateSetting('theme', theme)}
-              />
-            ))}
-          </View>
-        </Card>
+        <Section title="Theme">
+          {themes.map((theme) => (
+            <Choice
+              key={theme.id}
+              label={theme.name.toLowerCase()}
+              selected={settings.theme.id === theme.id}
+              onPress={() => updateSetting('theme', theme)}
+            />
+          ))}
+        </Section>
 
-        <Eyebrow style={{ marginLeft: 4 }}>Reading</Eyebrow>
-        <Card style={{ padding: 12, marginBottom: 18, gap: 12 }}>
-          <View style={[styles.row, { gap: 8 }]}>
-            {READING_FONTS.map(({ id, family }) => (
-              <Press
-                key={id}
-                onPress={() => updateSetting('readingFont', id)}
-                haptic
-                style={[
-                  { flex: 1, alignItems: 'center', paddingVertical: 12 },
-                  optionStyle(settings.readingFont === id),
-                ]}
-              >
-                <Text style={{ fontFamily: family, fontSize: 24, color: colors.paper }}>Aa</Text>
-                <Text
-                  style={{
-                    fontFamily: fonts.sans,
-                    fontSize: 11.5,
-                    color: colors.paperDimmer,
-                    textTransform: 'capitalize',
-                  }}
-                >
-                  {id}
-                </Text>
-              </Press>
-            ))}
-          </View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {TEMPLATES.map((template) => (
-              <Press
-                key={template.id}
-                onPress={() => updateSetting('reviewTemplate', template.id)}
-                haptic
-                style={[{ width: '48%', padding: 12 }, optionStyle(settings.reviewTemplate === template.id)]}
-              >
-                <Text style={{ fontFamily: fonts.sansMedium, color: colors.paper }}>{template.name}</Text>
-                <Text style={{ fontFamily: fonts.sans, fontSize: 12, color: colors.paperDimmer }}>
-                  {template.hint}
-                </Text>
-              </Press>
-            ))}
-          </View>
-        </Card>
+        <Section title="Reading font">
+          {READING_FONTS.map(({ id, name, family }) => (
+            <Choice
+              key={id}
+              label={name}
+              hint={<Text style={{ fontFamily: family }}>The bus idea: a map of every stop.</Text>}
+              selected={settings.readingFont === id}
+              onPress={() => updateSetting('readingFont', id)}
+            />
+          ))}
+        </Section>
 
-        <Card style={{ marginBottom: 18 }}>
-          <ToggleRow
-            icon={<Icon.sparkle color={colors.paperDim} />}
-            title="Echoes"
-            hint="Resurface an older fragment on Browse"
+        <Section title="Read layout">
+          {LAYOUTS.map((layout) => (
+            <Choice
+              key={layout.id}
+              label={layout.name}
+              hint={layout.hint}
+              selected={settings.reviewTemplate === layout.id}
+              onPress={() => updateSetting('reviewTemplate', layout.id)}
+            />
+          ))}
+        </Section>
+
+        <Section title="Options">
+          <Toggle
+            label="echoes"
+            hint="bring back an older fragment at the top of Browse"
             value={settings.echoes}
             onChange={(on) => updateSetting('echoes', on)}
           />
-          <Divider />
-          <ToggleRow
-            icon={<Icon.pen color={colors.paperDim} />}
-            title="Haptics"
-            hint="A light tap on create and long-press"
+          <Toggle
+            label="haptics"
+            hint="a light tap on create and long-press"
             value={settings.haptics}
             onChange={(on) => updateSetting('haptics', on)}
           />
-          <Divider />
-          <ToggleRow
-            icon={<Icon.eye color={colors.paperDim} />}
-            title="Link previews"
+          <Toggle
+            label="link previews"
             hint={
               settings.linkPreviews
-                ? 'Shown for every link: grail fetches the page by itself'
-                : 'Off: tap Preview under a link, and grail asks first'
+                ? 'shown for every link: grail fetches the page by itself'
+                : 'off: tap Preview under a link, and grail asks first'
             }
             value={settings.linkPreviews === true}
             onChange={(on) => updateSetting('linkPreviews', on)}
           />
-        </Card>
+        </Section>
 
-        <Card>
+        <Section title="About">
           <Row
-            icon={<Icon.read color={colors.paperDim} />}
-            title="About grail"
-            hint="Your notes elsewhere, privacy, contact and licences"
-            right={chevron}
+            title="about grail"
+            hint="your notes elsewhere, privacy, contact, licences"
+            right={more}
             onPress={onOpenAbout}
           />
-        </Card>
-
-        <View style={[styles.row, { justifyContent: 'center', marginTop: 24 }]}>
-          <Text style={{ fontFamily: fonts.sans, fontSize: 12, color: colors.paperDimmer }}>
-            Plain markdown, on your phone.
-          </Text>
-        </View>
+        </Section>
       </ScrollView>
     </View>
   )
 }
 
-function ToggleRow({
-  icon,
-  title,
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <View style={{ marginTop: 20 }}>
+      <Heading style={{ marginBottom: 4 }}>{title}</Heading>
+      {children}
+    </View>
+  )
+}
+
+/** One of several options: `(*) terminal` */
+function Choice({
+  label,
+  hint,
+  selected,
+  onPress,
+}: {
+  label: string
+  hint?: React.ReactNode
+  selected: boolean
+  onPress: () => void
+}) {
+  const { colors } = useTheme()
+  return (
+    <Press
+      onPress={onPress}
+      haptic
+      accessibilityRole="radio"
+      accessibilityState={{ selected }}
+      style={{ paddingVertical: 8 }}
+    >
+      <Text style={[styles.text, { color: selected ? colors.paper : colors.paperDim }]}>
+        <Text style={{ color: selected ? colors.accent : colors.paperDimmer }}>
+          {selected ? '(*) ' : '( ) '}
+        </Text>
+        {label}
+      </Text>
+      {hint ? (
+        <Text style={[styles.small, { color: colors.paperDimmer, marginLeft: 32 }]}>{hint}</Text>
+      ) : null}
+    </Press>
+  )
+}
+
+/** An on/off option: `[x] echoes` */
+function Toggle({
+  label,
   hint,
   value,
   onChange,
 }: {
-  icon: ReactNode
-  title: string
+  label: string
   hint: string
   value: boolean
   onChange: (value: boolean) => void
 }) {
   const { colors } = useTheme()
   return (
-    <Row
-      icon={icon}
-      title={title}
-      hint={hint}
-      right={
-        <Switch
-          value={value}
-          onValueChange={onChange}
-          trackColor={{ true: colors.accent, false: colors.inkSurface2 }}
-          thumbColor={colors.paper}
-        />
-      }
-    />
-  )
-}
-
-/** A small preview of a theme: two text lines and its accent colours, with the name underneath. */
-function ThemeSwatch({ theme, selected, onPress }: { theme: Theme; selected: boolean; onPress: () => void }) {
-  const { colors } = useTheme()
-  const preview = theme.colors
-  return (
     <Press
-      onPress={onPress}
+      onPress={() => onChange(!value)}
       haptic
-      style={{
-        width: '48%',
-        borderRadius: 16,
-        overflow: 'hidden',
-        borderWidth: 2,
-        borderColor: selected ? colors.accentLight : 'transparent',
-      }}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: value }}
+      style={{ paddingVertical: 8 }}
     >
-      <View style={{ backgroundColor: preview.ink, padding: 12 }}>
-        <View
-          style={{ height: 7, width: 40, borderRadius: 4, backgroundColor: preview.paper, marginBottom: 6 }}
-        />
-        <View
-          style={{
-            height: 7,
-            width: 64,
-            borderRadius: 4,
-            backgroundColor: preview.paperDimmer,
-            marginBottom: 10,
-          }}
-        />
-        <View style={[styles.row, { gap: 6 }]}>
-          {[preview.accent, preview.accentLight, preview.inkSurface2].map((color) => (
-            <View key={color} style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: color }} />
-          ))}
-        </View>
-      </View>
-      <Text
-        style={{
-          backgroundColor: colors.inkSurface,
-          color: colors.paper,
-          fontFamily: fonts.sans,
-          fontSize: 12.5,
-          paddingHorizontal: 12,
-          paddingVertical: 6,
-        }}
-      >
-        {theme.name}
+      <Text style={[styles.text, { color: colors.paper }]}>
+        <Text style={{ color: value ? colors.accent : colors.paperDimmer }}>{value ? '[x] ' : '[ ] '}</Text>
+        {label}
       </Text>
+      <Text style={[styles.small, { color: colors.paperDimmer, marginLeft: 32 }]}>{hint}</Text>
     </Press>
   )
 }

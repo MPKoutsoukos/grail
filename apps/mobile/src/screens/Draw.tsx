@@ -24,8 +24,8 @@ import {
   type SceneElement,
   type Tool,
 } from '@grail/core'
-import { IconButton, styles } from '../ui'
-import { alpha, fonts, useTheme } from '../theme'
+import { IconButton, Press, styles } from '../ui'
+import { fonts, useTheme } from '../theme'
 import { Icon } from '../icons'
 import { pngSize, svgToPng, type Size } from '../drawing/png'
 import { SceneLayers } from '../drawing/SceneLayers'
@@ -179,34 +179,41 @@ export function DrawScreen({
     <View style={{ flex: 1, backgroundColor: colors.ink, paddingBottom: insets.bottom }}>
       <View style={[styles.row, { paddingTop: insets.top + 6, paddingHorizontal: 8, paddingBottom: 6 }]}>
         <IconButton onPress={() => void close()} label="Back">
-          <Icon.back color={colors.paperDim} />
+          <Icon.back color={colors.paperDim} size={20} />
         </IconButton>
         <TextInput
           value={title}
           onChangeText={setTitle}
           placeholder="Untitled"
           placeholderTextColor={colors.paperDimmer}
-          style={{ flex: 1, fontFamily: fonts.serif, fontSize: 20, color: colors.paper, paddingVertical: 4 }}
+          style={{
+            flex: 1,
+            fontFamily: fonts.monoBold,
+            fontSize: 16,
+            color: colors.accentLight,
+            paddingVertical: 4,
+          }}
         />
-        <Text
-          style={{ fontFamily: fonts.sans, fontSize: 12, color: colors.paperDimmer, marginHorizontal: 6 }}
-        >
-          {saving ? 'Saving…' : 'Saved'}
+        <Text style={[styles.small, { color: colors.paperDimmer, marginHorizontal: 6 }]}>
+          {saving ? 'saving…' : 'saved'}
         </Text>
-        <IconButton label="Delete" onPress={confirmDelete}>
-          <Icon.trash color={colors.paperDim} />
-        </IconButton>
+        <Press
+          onPress={confirmDelete}
+          accessibilityLabel="Delete"
+          hitSlop={6}
+          style={{ paddingHorizontal: 6 }}
+        >
+          <Text style={[styles.text, { color: colors.paperDim }]}>[del]</Text>
+        </Press>
       </View>
 
       <View
         style={{
           flex: 1,
           marginHorizontal: 12,
-          borderRadius: 24,
           overflow: 'hidden',
           borderWidth: 1,
           borderColor: colors.inkSurface2,
-          backgroundColor: alpha(colors.inkSurface, 0.4),
         }}
         onLayout={(e) => {
           const { width, height } = e.nativeEvent.layout

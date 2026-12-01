@@ -42,23 +42,23 @@ export function NotebookSearch({
       <View
         style={[
           styles.row,
-          { backgroundColor: colors.inkSurface, borderRadius: 18, paddingLeft: 14, paddingRight: 4, gap: 8 },
+          { borderWidth: 1, borderColor: colors.inkSurface2, paddingLeft: 12, paddingRight: 2, gap: 8 },
         ]}
       >
-        <Icon.hash color={notebook ? colors.accentLight : colors.paperDimmer} size={18} />
+        <Text style={{ fontFamily: fonts.monoBold, fontSize: 14, color: colors.accent }}>#</Text>
         <TextInput
           value={query}
           onChangeText={setQuery}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           onSubmitEditing={() => choose(tags.find((tag) => tag.name === term)?.name ?? null)}
-          placeholder="Notebook — type a #tag, or leave empty"
+          placeholder="notebook: type a tag, or leave empty"
           placeholderTextColor={colors.paperDimmer}
           autoCapitalize="none"
           autoCorrect={false}
           returnKeyType="search"
-          selectionColor={alpha(colors.accentLight, 0.5)}
-          style={{ flex: 1, fontFamily: fonts.mono, fontSize: 14, color: colors.paper, paddingVertical: 11 }}
+          selectionColor={alpha(colors.accent, 0.5)}
+          style={{ flex: 1, fontFamily: fonts.mono, fontSize: 14, color: colors.paper, paddingVertical: 10 }}
         />
         {query || notebook ? (
           <IconButton onPress={() => choose(null)} label="Back to your main notebook">
@@ -82,17 +82,18 @@ export function NotebookSearch({
                   key={tag.name}
                   onPress={() => choose(tag.name)}
                   style={{
-                    backgroundColor: selected ? colors.accent : colors.inkSurface,
-                    borderRadius: 999,
-                    paddingHorizontal: 12,
-                    paddingVertical: 7,
+                    borderWidth: 1,
+                    borderColor: selected ? colors.accentLight : colors.inkSurface2,
+                    backgroundColor: selected ? colors.accentLight : 'transparent',
+                    paddingHorizontal: 10,
+                    paddingVertical: 5,
                   }}
                 >
                   <Text
                     style={{
                       fontFamily: fonts.mono,
                       fontSize: 12.5,
-                      color: selected ? colors.onAccent : colors.paperDim,
+                      color: selected ? colors.ink : colors.paperDim,
                     }}
                   >
                     #{tag.name} <Text style={{ opacity: 0.6 }}>{tag.count}</Text>

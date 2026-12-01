@@ -10,9 +10,8 @@ import { Alert, Pressable, Text, View } from 'react-native'
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated'
 import * as Haptics from 'expo-haptics'
 import { excerpt, type Note } from '@grail/core'
-import { Empty, Header, IconButton, Row, Sheet } from '../ui'
+import { Empty, Header, Press, Row, Sheet, styles } from '../ui'
 import { alpha, fonts, useTheme } from '../theme'
-import { Icon } from '../icons'
 import { Markdown } from '../markdown'
 import { ImageViewer, RevealImage, prefetchAspects, type Opened } from '../images'
 import { SwipeRow } from '../swipe'
@@ -112,13 +111,10 @@ export function ReadScreen({
           <Text
             style={{
               fontFamily: fonts.mono,
-              fontSize: 11,
-              letterSpacing: 1.2,
-              textTransform: 'uppercase',
-              color: alpha(colors.accentLight, 0.85),
-              marginTop: index === 0 ? 4 : 18,
-              marginBottom: 8,
-              marginLeft: -10,
+              fontSize: 12,
+              color: colors.accentLight,
+              marginTop: index === 0 ? 4 : 16,
+              marginBottom: 6,
             }}
           >
             {dayLabel(item.created)}
@@ -133,7 +129,7 @@ export function ReadScreen({
             delayLongPress={380}
             style={({ pressed }) => [
               asCard
-                ? { backgroundColor: colors.inkSurface, borderRadius: 20, padding: 18 }
+                ? { borderWidth: 1, borderColor: colors.inkSurface2, padding: 14 }
                 : { paddingVertical: 2 },
               pressed ? { opacity: 0.88 } : null,
             ]}
@@ -144,7 +140,7 @@ export function ReadScreen({
             {item.body ? <Markdown text={item.body} /> : null}
           </Pressable>
         </SwipeRow>
-        <View style={{ height: asCard ? 14 : 22 }} />
+        <View style={{ height: asCard ? 12 : 18 }} />
       </Animated.View>
     )
   }
@@ -154,15 +150,20 @@ export function ReadScreen({
   return (
     <View style={{ flex: 1, backgroundColor: colors.ink }}>
       <Header
-        title={notebookName ?? 'Read'}
+        title={notebookName ?? 'read'}
         sub={`${notes.length} ${notes.length === 1 ? 'fragment' : 'fragments'}${notebook ? ' · tag notebook' : ''}`}
         onBack={onBack}
         right={
           <>
             {notes.length > 0 && (
-              <IconButton onPress={() => setSnapshotOpen(true)} label="Save a snapshot">
-                <Icon.download color={colors.paperDim} />
-              </IconButton>
+              <Press
+                onPress={() => setSnapshotOpen(true)}
+                accessibilityLabel="Save a snapshot"
+                hitSlop={6}
+                style={{ padding: 8 }}
+              >
+                <Text style={[styles.text, { color: colors.paperDim }]}>[snapshot]</Text>
+              </Press>
             )}
             {header}
           </>
@@ -179,8 +180,7 @@ export function ReadScreen({
         onViewableItemsChanged={onViewable}
         viewabilityConfig={{ itemVisiblePercentThreshold: 8 }}
         contentContainerStyle={{
-          paddingLeft: 30,
-          paddingRight: 20,
+          paddingHorizontal: 16,
           paddingTop: 6,
           paddingBottom: detached ? 200 : 140,
         }}
@@ -188,10 +188,7 @@ export function ReadScreen({
         windowSize={9}
         ListFooterComponent={detached ? <PlaceGap onPress={() => placeAt(shown.length)} /> : undefined}
         ListEmptyComponent={
-          <Empty
-            icon={<Icon.read color={colors.accentLight} />}
-            title={notebookName ? `Nothing in ${notebookName} yet` : 'Nothing to read yet'}
-          >
+          <Empty title={notebookName ? `Nothing in ${notebookName} yet` : 'Nothing to read yet'}>
             {notebook
               ? 'Fragments with this tag show up here.'
               : 'Fragments that keep their date-and-time title show up here.'}
@@ -220,7 +217,6 @@ export function ReadScreen({
         title={`Snapshot of ${notebookName ?? 'your notebook'}`}
       >
         <Row
-          icon={<Icon.pen color={colors.accentLight} />}
           title="Save as a note (.md)"
           hint="All of these fragments in one markdown note, kept in your notes."
           onPress={() => {
@@ -229,7 +225,6 @@ export function ReadScreen({
           }}
         />
         <Row
-          icon={<Icon.download color={colors.accentLight} />}
           title="Save as PDF"
           hint="A typeset copy kept in your notes; opens in your PDF viewer."
           onPress={() => {
@@ -251,25 +246,21 @@ function PlaceGap({ onPress }: { onPress: () => void }) {
         onPress={onPress}
         style={({ pressed }) => ({
           marginVertical: 6,
-          height: 40,
-          borderRadius: 12,
+          paddingVertical: 8,
+          paddingHorizontal: 10,
           borderWidth: 1,
           borderStyle: 'dashed',
-          borderColor: alpha(colors.accentLight, pressed ? 0.9 : 0.5),
-          backgroundColor: alpha(colors.accent, pressed ? 0.18 : 0.08),
-          alignItems: 'center',
-          justifyContent: 'center',
+          borderColor: colors.accent,
+          backgroundColor: pressed ? alpha(colors.accent, 0.15) : 'transparent',
         })}
       >
-        <Text style={{ fontFamily: fonts.sansMedium, fontSize: 12.5, color: colors.accentLight }}>
-          place here
-        </Text>
+        <Text style={{ fontFamily: fonts.mono, fontSize: 13, color: colors.accent }}>&gt; place here</Text>
       </Pressable>
     </Animated.View>
   )
 }
 
-/** Floating bar at the bottom showing the detached fragment, with a button to cancel the move. */
+/** Bar at the bottom while a fragment is being moved, with a way to cancel. */
 function DetachedBar({ note, onCancel }: { note: Note; onCancel: () => void }) {
   const { colors } = useTheme()
   return (
@@ -278,34 +269,31 @@ function DetachedBar({ note, onCancel }: { note: Note; onCancel: () => void }) {
       exiting={FadeOut.duration(150)}
       style={{
         position: 'absolute',
-        left: 14,
-        right: 14,
-        bottom: 16,
-        backgroundColor: colors.inkSurface2,
-        borderRadius: 18,
-        padding: 14,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        backgroundColor: colors.inkSurface,
+        borderTopWidth: 1,
+        borderTopColor: colors.accent,
+        paddingHorizontal: 16,
+        paddingVertical: 10,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
-        elevation: 10,
-        shadowColor: '#000',
-        shadowOpacity: 0.35,
-        shadowRadius: 16,
-        shadowOffset: { width: 0, height: 6 },
       }}
     >
-      <Icon.chapters color={colors.accentLight} size={20} />
       <View style={{ flex: 1 }}>
-        <Text numberOfLines={1} style={{ fontFamily: fonts.serif, fontSize: 16, color: colors.paper }}>
+        <Text numberOfLines={1} style={{ fontFamily: fonts.mono, fontSize: 14, color: colors.paper }}>
+          <Text style={{ color: colors.accent }}>moving: </Text>
           {excerpt(note.body, 60) || note.title}
         </Text>
-        <Text style={{ fontFamily: fonts.sans, fontSize: 12, color: colors.paperDimmer }}>
-          Tap a “place here” gap to put it there
+        <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: colors.paperDimmer }}>
+          tap a “place here” gap to put it there
         </Text>
       </View>
-      <IconButton onPress={onCancel} label="Put it back where it was">
-        <Icon.close color={colors.paperDim} size={18} />
-      </IconButton>
+      <Press onPress={onCancel} accessibilityLabel="Put it back where it was" hitSlop={8}>
+        <Text style={{ fontFamily: fonts.mono, fontSize: 13, color: colors.paperDim }}>[cancel]</Text>
+      </Press>
     </Animated.View>
   )
 }
@@ -330,7 +318,6 @@ function FragmentMenu({
   onDetach: (note: Note) => void
   onRemove: (id: string) => void
 }) {
-  const { colors } = useTheme()
   // Close the menu first, then act on the note it was opened for.
   const act = (action: (note: Note) => void) => () => {
     if (!note) return
@@ -339,29 +326,11 @@ function FragmentMenu({
   }
   return (
     <Sheet visible={!!note} onClose={onClose}>
-      <Row icon={<Icon.pen color={colors.accentLight} />} title="Edit" onPress={act((n) => onEdit(n.id))} />
-      {index > 0 && (
-        <Row
-          icon={<Icon.chevronUp color={colors.accentLight} />}
-          title="Move up"
-          onPress={act((n) => onMove(n.id, -1))}
-        />
-      )}
-      {index >= 0 && index < count - 1 && (
-        <Row
-          icon={<Icon.chevronDown color={colors.accentLight} />}
-          title="Move down"
-          onPress={act((n) => onMove(n.id, 1))}
-        />
-      )}
+      <Row title="Edit" onPress={act((n) => onEdit(n.id))} />
+      {index > 0 && <Row title="Move up" onPress={act((n) => onMove(n.id, -1))} />}
+      {index >= 0 && index < count - 1 && <Row title="Move down" onPress={act((n) => onMove(n.id, 1))} />}
+      <Row title="Move somewhere else" hint="Same as swiping right" onPress={act(onDetach)} />
       <Row
-        icon={<Icon.chapters color={colors.accentLight} />}
-        title="Move somewhere else"
-        hint="Same as swiping right"
-        onPress={act(onDetach)}
-      />
-      <Row
-        icon={<Icon.close color="#f87171" />}
         title="Take out of this notebook"
         hint="It stays in Browse."
         onPress={act((n) => onRemove(n.id))}

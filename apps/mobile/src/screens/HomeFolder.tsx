@@ -3,13 +3,12 @@
 // Used at the end of the first-run tour, from Settings → Home folder, and on start when the folder
 // can't be opened any more.
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { ActivityIndicator, Alert, ScrollView, Text, View } from 'react-native'
 import Animated, { FadeIn } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Button, Card, Divider, Header, Press, Row, styles } from '../ui'
-import { alpha, fonts, useTheme } from '../theme'
-import { Icon } from '../icons'
+import { Button, Card, Divider, Header, Heading, Press, Row, styles } from '../ui'
+import { fonts, useTheme } from '../theme'
 import type { Data } from '../data'
 import { countNotes, pickFolder } from '../store'
 import { folderLabel, type HomeFolder } from '../homeFolder'
@@ -82,26 +81,23 @@ export function FolderChoice({
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.ink }}>
-      <Header title={firstRun ? '' : 'Home folder'} onBack={onBack} />
+      <Header title={firstRun ? '' : 'home folder'} onBack={onBack} />
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 40, gap: 14 }}>
         <Animated.View entering={FadeIn.duration(240)} style={{ gap: 10, marginBottom: 8 }}>
-          <Text style={{ fontFamily: fonts.serif, fontSize: 30, lineHeight: 36, color: colors.paper }}>
-            Where should your notes live?
-          </Text>
-          <Text style={{ fontFamily: fonts.sans, fontSize: 14.5, lineHeight: 22, color: colors.paperDim }}>
+          <Heading>Where should your notes live?</Heading>
+          <Text style={[styles.text, { color: colors.paperDim }]}>
             {firstRun
               ? 'grail keeps every note as a file in one folder, its home. You can change it later in Settings.'
               : `Now: ${folderLabel(data.folder).title}. Notes, tags, Read’s order and settings belong to a folder, so another folder has its own.`}
           </Text>
           {data.folderError && !firstRun && (
-            <Text style={{ fontFamily: fonts.sans, fontSize: 14, lineHeight: 21, color: '#f87171' }}>
+            <Text style={[styles.text, { color: '#ff5f5f' }]}>
               grail can’t open that folder any more (it may have been moved or deleted). Choose it again, or
               another one.
             </Text>
           )}
         </Animated.View>
         <FolderOption
-          icon={<Icon.check color={colors.accentLight} size={20} />}
           title={firstRun ? 'Use grail’s folder (the default)' : 'grail’s own folder'}
           hint="Inside the app on this phone. Nothing to set up; but uninstalling grail deletes it, so keep snapshots somewhere safe."
           highlighted={firstRun}
@@ -109,7 +105,6 @@ export function FolderChoice({
           onPress={() => void use({ kind: 'app' })}
         />
         <FolderOption
-          icon={<Icon.library color={colors.paperDim} size={20} />}
           title="Choose a folder"
           hint="A new folder, or one that already has your notes: markdown files from grail on a computer, or from another app. Android asks you to allow grail into that folder only."
           disabled={busy}
@@ -121,15 +116,14 @@ export function FolderChoice({
   )
 }
 
+/** A choice in a 1px box; the suggested one has a green border. */
 function FolderOption({
-  icon,
   title,
   hint,
   highlighted,
   disabled,
   onPress,
 }: {
-  icon: ReactNode
   title: string
   hint: string
   highlighted?: boolean
@@ -143,21 +137,17 @@ function FolderOption({
       disabled={disabled}
       haptic
       style={{
-        borderRadius: 20,
-        padding: 18,
-        backgroundColor: colors.inkSurface,
-        borderWidth: 2,
-        borderColor: highlighted ? alpha(colors.accentLight, 0.5) : 'transparent',
-        gap: 6,
+        borderWidth: 1,
+        borderColor: highlighted ? colors.accent : colors.inkSurface2,
+        padding: 14,
+        gap: 4,
       }}
     >
-      <View style={[styles.row, { gap: 10 }]}>
-        {icon}
-        <Text style={{ fontFamily: fonts.sansSemi, fontSize: 16, color: colors.paper }}>{title}</Text>
-      </View>
-      <Text style={{ fontFamily: fonts.sans, fontSize: 13.5, lineHeight: 20, color: colors.paperDim }}>
-        {hint}
+      <Text style={[styles.text, { fontFamily: fonts.monoBold, color: colors.paper }]}>
+        <Text style={{ color: colors.accent }}>&gt; </Text>
+        {title}
       </Text>
+      <Text style={[styles.small, { color: colors.paperDim }]}>{hint}</Text>
     </Press>
   )
 }
@@ -211,35 +201,33 @@ function FolderChosen({
       style={{
         flex: 1,
         backgroundColor: colors.ink,
-        paddingTop: insets.top + 56,
+        paddingTop: insets.top + 32,
         paddingBottom: insets.bottom + 16,
         paddingHorizontal: 20,
       }}
     >
       <Animated.View entering={FadeIn.duration(260)} style={{ flex: 1, gap: 14 }}>
-        <Text style={{ fontFamily: fonts.serif, fontSize: 30, lineHeight: 36, color: colors.paper }}>
-          Your notes are here
-        </Text>
+        <Heading>Your notes are here</Heading>
         <Card>
-          <Row icon={<Icon.library color={colors.accentLight} />} title={label.title} hint={label.detail} />
+          <Row title={label.title} hint={label.detail} />
           <Divider />
-          <Row
-            icon={data.folderError ? <Icon.alert color="#f87171" /> : <Icon.doc color={colors.paperDim} />}
-            title={data.folderError ? 'grail can’t open this folder' : found}
-            hint={data.folderError ?? plainNote}
-          />
+          {data.folderError ? (
+            <Row title="grail can’t open this folder" hint={data.folderError} />
+          ) : (
+            <Row title={found} hint={plainNote} />
+          )}
         </Card>
-        <Text style={{ fontFamily: fonts.sans, fontSize: 13, lineHeight: 20, color: colors.paperDimmer }}>
+        <Text style={[styles.small, { color: colors.paperDimmer }]}>
           Settings → Home folder always shows where your notes are, and lets you change it.
         </Text>
       </Animated.View>
       <View style={{ gap: 10 }}>
         <Button
-          title={firstRun ? 'Start writing' : 'Done'}
+          title={firstRun ? 'start writing' : 'done'}
           onPress={onDone}
           disabled={!!data.folderError || data.loading}
         />
-        <Button kind="quiet" title="Choose another folder" onPress={onAgain} />
+        <Button kind="quiet" title="choose another folder" onPress={onAgain} />
       </View>
     </View>
   )

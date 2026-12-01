@@ -1,15 +1,16 @@
-// Colour themes: eight colours, each with a role. Phone and desktop share them, so a theme
-// looks the same on both.
+// Colour themes, shared by the phone and desktop apps. The two built-in ones use the xterm 256-colour
+// palette, like grailnotebook.com.
 
 export interface ThemeColors {
-  ink: string // app background
-  inkSurface: string // raised surfaces (cards, sheets)
-  inkSurface2: string // borders, dividers, pressed states
-  paper: string // primary text
+  ink: string // background
+  inkSurface: string // panels: sheets, the sidebar, code blocks
+  inkSurface2: string // 1px lines, dividers, pressed states
+  paper: string // text
   paperDim: string // secondary text
-  paperDimmer: string // tertiary text / hints
-  accent: string // primary accent (buttons, active)
-  accentLight: string // accent for text & icons on the background
+  paperDimmer: string // hints, placeholders
+  accent: string // fills: buttons, selection, the status bar
+  accentLight: string // highlighted text: headings, dates, tags, active icons
+  link?: string // links (themes made before it existed use accentLight)
 }
 
 export interface Theme {
@@ -20,80 +21,60 @@ export interface Theme {
 
 export const PRESETS: Theme[] = [
   {
-    id: 'ink',
-    name: 'Ink',
+    id: 'terminal',
+    name: 'Terminal',
     colors: {
-      ink: '#16130f',
-      inkSurface: '#211c16',
-      inkSurface2: '#2e271f',
-      paper: '#f3ece0',
-      paperDim: '#cfc5b4',
-      paperDimmer: '#938875',
-      accent: '#b5652a',
-      accentLight: '#e0954f',
+      ink: '#1c1c1c', // xterm 234
+      inkSurface: '#262626', // 235
+      inkSurface2: '#444444', // 238
+      paper: '#d0d0d0', // 252
+      paperDim: '#a8a8a8', // 248
+      paperDimmer: '#8a8a8a', // 245
+      accent: '#87d75f', // 113
+      accentLight: '#ffd75f', // 221
+      link: '#5fafff', // 75
     },
   },
   {
-    id: 'reliquary',
-    name: 'Reliquary',
+    id: 'terminal-light',
+    name: 'Terminal light',
     colors: {
-      ink: '#170d10',
-      inkSurface: '#231519',
-      inkSurface2: '#331f24',
-      paper: '#f4e9dc',
-      paperDim: '#d6c2b1',
-      paperDimmer: '#9a8172',
-      accent: '#8e2d34',
-      accentLight: '#d9a74a',
-    },
-  },
-  {
-    id: 'vellum',
-    name: 'Vellum',
-    colors: {
-      ink: '#f6f1e7',
-      inkSurface: '#ece4d4',
-      inkSurface2: '#ddd2bd',
-      paper: '#28231b',
-      paperDim: '#564d40',
-      paperDimmer: '#7d7262',
-      accent: '#9a4a17',
-      accentLight: '#9a4a17',
-    },
-  },
-  {
-    id: 'moss',
-    name: 'Moss',
-    colors: {
-      ink: '#11150f',
-      inkSurface: '#1a2016',
-      inkSurface2: '#252d1f',
-      paper: '#e9ecdf',
-      paperDim: '#bfc6ae',
-      paperDimmer: '#848c73',
-      accent: '#5d7a3a',
-      accentLight: '#a8c27a',
-    },
-  },
-  {
-    id: 'midnight',
-    name: 'Midnight',
-    colors: {
-      ink: '#0f1218',
-      inkSurface: '#171c25',
-      inkSurface2: '#222936',
-      paper: '#e6ecf4',
-      paperDim: '#b3bfcf',
-      paperDimmer: '#7a8698',
-      accent: '#3d6fae',
-      accentLight: '#7fa9de',
+      ink: '#eeeeee', // 255
+      inkSurface: '#e4e4e4', // 254
+      inkSurface2: '#bcbcbc', // 250
+      paper: '#1c1c1c', // 234
+      paperDim: '#4e4e4e', // 239
+      paperDimmer: '#808080', // 244
+      accent: '#5f8700', // 64
+      accentLight: '#875f00', // 94
+      link: '#005fd7', // 26
     },
   },
 ]
 
 export const DEFAULT_THEME: Theme = PRESETS[0]
 
-export const THEME_KEYS: (keyof ThemeColors)[] = [
+/** The preset themes of grail 1.1 and earlier, replaced by the terminal themes in 1.2. */
+const RETIRED_PRESETS: Record<string, string> = {
+  ink: 'terminal',
+  reliquary: 'terminal',
+  moss: 'terminal',
+  midnight: 'terminal',
+  vellum: 'terminal-light',
+}
+
+/**
+ * The theme to use for a saved one: the current version of a preset (saved settings hold a copy of
+ * the colours), the replacement for a retired preset, or an imported theme as it is.
+ */
+export function currentTheme(saved: Theme | undefined): Theme {
+  if (!saved?.colors) return DEFAULT_THEME
+  const id = RETIRED_PRESETS[saved.id] ?? saved.id
+  return PRESETS.find((preset) => preset.id === id) ?? saved
+}
+
+/** The colours every theme must have (`link` is optional). */
+export const THEME_KEYS: Exclude<keyof ThemeColors, 'link'>[] = [
   'ink',
   'inkSurface',
   'inkSurface2',
@@ -117,8 +98,9 @@ export function parseTheme(raw: string): Theme | null {
     const parsed = JSON.parse(raw)
     if (!parsed || typeof parsed !== 'object' || !parsed.colors) return null
     const colors = {} as ThemeColors
-    for (const key of THEME_KEYS) {
+    for (const key of [...THEME_KEYS, 'link' as const]) {
       const color = parsed.colors[key]
+      if (key === 'link' && color === undefined) continue
       if (typeof color !== 'string' || !HEX6.test(color)) return null
       colors[key] = color.startsWith('#') ? color : `#${color}`
     }

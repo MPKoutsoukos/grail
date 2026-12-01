@@ -1,7 +1,7 @@
 // The main app: three tabs (Browse, Read, Tags), with other screens stacked on top (see routes.tsx).
 
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, BackHandler, View } from 'react-native'
+import { Alert, BackHandler, Text, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { StatusBar } from 'expo-status-bar'
 import * as SystemUI from 'expo-system-ui'
@@ -9,15 +9,14 @@ import * as Haptics from 'expo-haptics'
 import { collectTags, isDeleted, noteKind, taggedNotes, type Note, type NoteType } from '@grail/core'
 import type { Data } from './data'
 import { useTheme } from './theme'
-import { Icon } from './icons'
-import { IconButton } from './ui'
+import { Press, styles } from './ui'
 import { screenIn, screenOut } from './motion'
 import { saveSnapshot, type SnapshotKind } from './snapshot'
 import { BrowseScreen } from './screens/Browse'
 import { ReadScreen } from './screens/Read'
 import { TagsScreen } from './screens/Tags'
 import { TabBar, type Tab } from './TabBar'
-import { NewNoteButton, NewNoteSheet } from './NewNote'
+import { NewNoteSheet } from './NewNote'
 import { renderRoute, type Route } from './routes'
 
 export function Shell({ data }: { data: Data }) {
@@ -79,9 +78,14 @@ export function Shell({ data }: { data: Data }) {
   const topScreen = top ? renderRoute(top, { data, navigation: { push, pop }, tags, exportRead }) : null
 
   const settingsButton = (
-    <IconButton onPress={() => push({ name: 'settings' })} label="Settings">
-      <Icon.settings color={colors.paperDim} />
-    </IconButton>
+    <Press
+      onPress={() => push({ name: 'settings' })}
+      accessibilityLabel="Settings"
+      hitSlop={6}
+      style={{ padding: 8 }}
+    >
+      <Text style={[styles.text, { color: colors.paperDim }]}>[settings]</Text>
+    </Press>
   )
 
   return (
@@ -122,10 +126,14 @@ export function Shell({ data }: { data: Data }) {
             header={settingsButton}
           />
         )}
-        {tab === 'browse' && <NewNoteButton onPress={() => setNewNoteOpen(true)} />}
       </View>
 
-      <TabBar tab={tab} haptics={data.settings.haptics} onChange={setTab} />
+      <TabBar
+        tab={tab}
+        haptics={data.settings.haptics}
+        onChange={setTab}
+        onNew={() => setNewNoteOpen(true)}
+      />
 
       {topScreen && (
         <Animated.View

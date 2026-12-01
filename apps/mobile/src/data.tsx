@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   DEFAULT_THEME,
+  currentTheme,
   EMPTY_READ_ORDER,
   SIDECARS,
   Home,
@@ -36,7 +37,7 @@ export interface Settings {
 }
 const DEFAULT_SETTINGS: Settings = {
   theme: DEFAULT_THEME,
-  readingFont: 'serif',
+  readingFont: 'mono',
   reviewTemplate: 'manuscript',
   echoes: true,
   haptics: true,
@@ -49,6 +50,12 @@ export interface SavedView {
   query: string
   created: number
 }
+function parseSettings(raw: unknown): Settings {
+  const saved = (raw ?? {}) as Partial<Settings>
+  // Saved settings hold a copy of the theme; the built-in themes may have changed since.
+  return { ...DEFAULT_SETTINGS, ...saved, theme: currentTheme(saved.theme) }
+}
+
 function useData() {
   const [{ folder, firstRun }, setFolderState] = useState(loadFolder)
   const [home, setHome] = useState<Home | null>(null)
@@ -106,7 +113,7 @@ function useData() {
     home,
     SIDECARS.settings,
     DEFAULT_SETTINGS,
-    (raw) => ({ ...DEFAULT_SETTINGS, ...(raw as Partial<Settings> | null) }),
+    parseSettings,
   )
   const [views, setViews] = useSidecar<SavedView[]>(home, SIDECARS.views, [], (raw) =>
     Array.isArray(raw) ? raw : [],

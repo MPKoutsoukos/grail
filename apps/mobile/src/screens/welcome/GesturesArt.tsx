@@ -3,7 +3,6 @@ import { Text, View } from 'react-native'
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { styles } from '../../ui'
 import { alpha, fonts, useTheme } from '../../theme'
-import { Icon } from '../../icons'
 import { TourFrame } from './TourArt'
 import { useReveal } from './useReveal'
 
@@ -39,7 +38,7 @@ export function GesturesArt() {
       })}
       <Text
         style={{
-          fontFamily: fonts.sansMedium,
+          fontFamily: fonts.mono,
           fontSize: 13,
           lineHeight: 19,
           color: colors.accentLight,
@@ -64,7 +63,7 @@ function GestureRow({
   pressed: boolean
   swipe: 'left' | 'right' | null
 }) {
-  const { colors, bodyFont } = useTheme()
+  const { colors, body } = useTheme()
   const translateX = useSharedValue(0)
   const scale = useSharedValue(1)
   useEffect(() => {
@@ -77,10 +76,10 @@ function GestureRow({
     transform: [{ translateX: translateX.value }, { scale: scale.value }],
   }))
 
-  const behind = swipe === 'left' ? '#7f1d1d' : swipe === 'right' ? alpha(colors.accent, 0.5) : 'transparent'
+  const behind = swipe === 'left' ? '#5f0000' : swipe === 'right' ? alpha(colors.accent, 0.35) : 'transparent'
   return (
-    <View style={{ borderRadius: 14, overflow: 'hidden' }}>
-      {/* What the swipe uncovers: a bin on the right, the move icon on the left. */}
+    <View style={{ overflow: 'hidden' }}>
+      {/* What the swipe uncovers: "delete" on the right, "move" on the left. */}
       <View
         style={[
           styles.row,
@@ -93,20 +92,22 @@ function GestureRow({
           },
         ]}
       >
-        {swipe === 'left' && <Icon.trash color="#fecaca" size={18} />}
-        {swipe === 'right' && <Icon.chapters color={colors.paper} size={18} />}
+        {swipe === 'left' && <Text style={[styles.small, { color: '#ffafaf' }]}>delete</Text>}
+        {swipe === 'right' && <Text style={[styles.small, { color: colors.paper }]}>move</Text>}
       </View>
       <Animated.View
         style={[
           animatedStyle,
           {
             backgroundColor: pressed ? colors.inkSurface2 : colors.ink,
-            paddingHorizontal: 14,
-            paddingVertical: 11,
+            paddingHorizontal: 12,
+            paddingVertical: 9,
+            borderWidth: 1,
+            borderColor: colors.inkSurface2,
           },
         ]}
       >
-        <Text style={{ fontFamily: bodyFont, fontSize: 15.5, color: colors.paper }}>{text}</Text>
+        <Text style={{ fontFamily: body.regular, fontSize: 14, color: colors.paper }}>{text}</Text>
       </Animated.View>
     </View>
   )

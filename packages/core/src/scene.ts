@@ -27,7 +27,8 @@ export interface Scene {
 }
 
 export const DRAWING_PAPER = '#16130f'
-export const DRAWING_COLORS = ['#f3ece0', '#e0954f', '#d9a74a', '#8fb36a', '#7fa9de', '#d47070']
+// Pen colours from the xterm palette: grey, gold, green, blue, red, purple.
+export const DRAWING_COLORS = ['#d0d0d0', '#ffd75f', '#87d75f', '#5fafff', '#ff5f5f', '#d787ff']
 export const DRAWING_SIZES = [2, 4, 8, 16]
 
 export function parseScene(raw: string | null): Scene | null {

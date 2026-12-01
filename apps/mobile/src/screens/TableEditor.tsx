@@ -1,12 +1,11 @@
 // A table inside a note, edited as a grid of cells and saved as an ordinary markdown table.
 // Rows and columns fade in and out over 180 ms when added or removed.
 
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { Alert, ScrollView, Text, TextInput, View } from 'react-native'
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated'
 import { Press, styles } from '../ui'
 import { alpha, fonts, useTheme } from '../theme'
-import { Icon } from '../icons'
 import { EASE_IN, EASE_OUT } from '../motion'
 
 const DURATION = 180
@@ -30,7 +29,7 @@ export function TableEditor({
   onRemove: () => void
   autoFocus?: boolean
 }) {
-  const { colors, bodyFont } = useTheme()
+  const { colors, body } = useTheme()
   const columnCount = rows[0]?.length ?? 0
   const [rowKeys, setRowKeys] = useState(() => rows.map(newKey))
   const [columnKeys, setColumnKeys] = useState(() => (rows[0] ?? []).map(newKey))
@@ -83,7 +82,7 @@ export function TableEditor({
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         <Animated.View
           layout={layout}
-          style={{ borderRadius: 12, borderWidth: 1, borderColor: colors.inkSurface2, overflow: 'hidden' }}
+          style={{ borderWidth: 1, borderColor: colors.inkSurface2, overflow: 'hidden' }}
         >
           {rows.map((row, rowIndex) => (
             <Animated.View
@@ -93,7 +92,6 @@ export function TableEditor({
               layout={layout}
               style={{
                 flexDirection: 'row',
-                backgroundColor: rowIndex === 0 ? colors.inkSurface : 'transparent',
                 borderTopWidth: rowIndex ? 1 : 0,
                 borderTopColor: colors.inkSurface2,
               }}
@@ -124,9 +122,9 @@ export function TableEditor({
                       selectionColor={alpha(colors.accentLight, 0.5)}
                       multiline
                       style={{
-                        fontFamily: isHeader ? fonts.serifMedium : bodyFont,
-                        fontSize: 16,
-                        lineHeight: 22,
+                        fontFamily: isHeader ? fonts.monoBold : body.regular,
+                        fontSize: 14,
+                        lineHeight: 20,
                         color: colors.paper,
                         paddingHorizontal: 10,
                         paddingVertical: 8,
@@ -141,47 +139,32 @@ export function TableEditor({
         </Animated.View>
       </ScrollView>
       <Animated.View layout={layout} style={[styles.row, { gap: 6, marginTop: 8, flexWrap: 'wrap' }]}>
-        <TableButton label="row" icon={<Icon.plus size={14} color={colors.accentLight} />} onPress={addRow} />
-        <TableButton
-          label="column"
-          icon={<Icon.plus size={14} color={colors.accentLight} />}
-          onPress={addColumn}
-        />
+        <TableButton label="+ row" onPress={addRow} />
+        <TableButton label="+ column" onPress={addColumn} />
         {focused && focused.row > 0 && (
-          <TableButton
-            label="row"
-            icon={<Icon.minus size={14} color={colors.paperDim} />}
-            onPress={() => removeRow(focused.row)}
-            disabled={rows.length <= 2}
-          />
+          <TableButton label="- row" onPress={() => removeRow(focused.row)} disabled={rows.length <= 2} />
         )}
         {focused && (
           <TableButton
-            label="column"
-            icon={<Icon.minus size={14} color={colors.paperDim} />}
+            label="- column"
             onPress={() => removeColumn(focused.column)}
             disabled={columnCount <= 1}
           />
         )}
         <View style={{ flex: 1 }} />
-        <TableButton
-          label="remove"
-          icon={<Icon.trash size={14} color={colors.paperDim} />}
-          onPress={removeTable}
-        />
+        <TableButton label="remove table" onPress={removeTable} />
       </Animated.View>
     </Animated.View>
   )
 }
 
+/** A small bracketed text button: [+ row] */
 function TableButton({
   label,
-  icon,
   onPress,
   disabled,
 }: {
   label: string
-  icon: ReactNode
   onPress: () => void
   disabled?: boolean
 }) {
@@ -190,21 +173,10 @@ function TableButton({
     <Press
       onPress={onPress}
       disabled={disabled}
-      scale={0.96}
-      style={[
-        styles.row,
-        {
-          gap: 4,
-          paddingHorizontal: 10,
-          height: 32,
-          borderRadius: 10,
-          backgroundColor: colors.inkSurface,
-          opacity: disabled ? 0.35 : 1,
-        },
-      ]}
+      hitSlop={6}
+      style={{ paddingVertical: 4, opacity: disabled ? 0.35 : 1 }}
     >
-      {icon}
-      <Text style={{ fontFamily: fonts.sansMedium, fontSize: 12.5, color: colors.paperDim }}>{label}</Text>
+      <Text style={{ fontFamily: fonts.mono, fontSize: 13, color: colors.paperDim }}>[{label}]</Text>
     </Press>
   )
 }

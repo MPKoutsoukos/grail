@@ -15,9 +15,8 @@ import {
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { tagPageName, noteKind, type Note } from '@grail/core'
-import { Header, IconButton, Press, styles } from '../ui'
+import { Header, Press, styles } from '../ui'
 import { alpha, fonts, useTheme } from '../theme'
-import { Icon } from '../icons'
 import { Markdown } from '../markdown'
 import { fileUri, openInViewer } from '../store'
 import { TableEditor } from './TableEditor'
@@ -28,14 +27,15 @@ import { applyFormat, type Format } from '../format'
 type Draft = { title: string; body: string }
 type Selection = { segment: number; start: number; end: number }
 
-const FORMATS: { Icon: (typeof Icon)[keyof typeof Icon]; format: Format }[] = [
-  { Icon: Icon.bold, format: 'Bold' },
-  { Icon: Icon.italic, format: 'Italic' },
-  { Icon: Icon.heading, format: 'Heading' },
-  { Icon: Icon.list, format: 'List' },
-  { Icon: Icon.quote, format: 'Quote' },
-  { Icon: Icon.hash, format: 'Tag' },
-  { Icon: Icon.table, format: 'Table' },
+// Each toolbar button shows the markdown it types.
+const FORMATS: { label: string; format: Format }[] = [
+  { label: '**', format: 'Bold' },
+  { label: '*', format: 'Italic' },
+  { label: '##', format: 'Heading' },
+  { label: '-', format: 'List' },
+  { label: '>', format: 'Quote' },
+  { label: '#', format: 'Tag' },
+  { label: '|t|', format: 'Table' },
 ]
 
 export function EditorScreen({
@@ -130,38 +130,26 @@ export function EditorScreen({
       <Header
         onBack={onClose}
         title={
-          <Text style={{ fontFamily: fonts.sans, fontSize: 12.5, color: colors.paperDimmer }}>
-            {dirty ? 'Saving…' : 'Saved'} · {words} {words === 1 ? 'word' : 'words'}
+          <Text style={[styles.small, { color: colors.paperDimmer }]}>
+            {dirty ? 'saving…' : 'saved'} · {words} {words === 1 ? 'word' : 'words'}
           </Text>
         }
         right={
           <>
-            <IconButton onPress={() => setPreview((on) => !on)} label={preview ? 'Edit' : 'Preview'}>
-              {preview ? <Icon.pen color={colors.accentLight} /> : <Icon.eye color={colors.paperDim} />}
-            </IconButton>
-            <IconButton onPress={() => onDelete(note.id)} label="Delete">
-              <Icon.trash color={colors.paperDim} />
-            </IconButton>
+            <TextButton label={preview ? 'edit' : 'view'} onPress={() => setPreview((on) => !on)} />
+            <TextButton label="del" onPress={() => onDelete(note.id)} />
             <SaveButton onPress={saveAndClose} />
           </>
         }
       />
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 40 }}
       >
         {/(^|\s)#deleted\b/i.test(body) && (
-          <Text
-            style={{
-              fontFamily: fonts.sans,
-              fontSize: 13,
-              lineHeight: 19,
-              color: colors.paperDimmer,
-              marginTop: 8,
-            }}
-          >
-            In #deleted, hidden everywhere. Take #deleted out of the text to bring it back; the bin icon
-            deletes it for good.
+          <Text style={[styles.small, { color: colors.paperDimmer, marginBottom: 8 }]}>
+            # in #deleted, hidden everywhere. Take #deleted out of the text to bring it back; [del] deletes it
+            for good.
           </Text>
         )}
 
@@ -170,8 +158,8 @@ export function EditorScreen({
           onChangeText={setTitle}
           placeholder="Untitled"
           placeholderTextColor={colors.paperDimmer}
-          selectionColor={alpha(colors.accentLight, 0.5)}
-          style={{ fontFamily: fonts.serif, fontSize: 28, color: colors.paper, paddingVertical: 4 }}
+          selectionColor={alpha(colors.accent, 0.5)}
+          style={{ fontFamily: fonts.monoBold, fontSize: 17, color: colors.accentLight, paddingVertical: 4 }}
         />
         <KindBadge note={{ ...note, title, body }} />
 
@@ -182,11 +170,9 @@ export function EditorScreen({
 
         {preview ? (
           body ? (
-            <Markdown text={body} size={19} />
+            <Markdown text={body} />
           ) : (
-            <Text style={{ fontFamily: fonts.serifItalic, color: colors.paperDimmer, fontSize: 18 }}>
-              Nothing written yet.
-            </Text>
+            <Text style={[styles.text, { color: colors.paperDimmer }]}># nothing written yet</Text>
           )
         ) : (
           segments.map((segment, i) => {
@@ -252,7 +238,7 @@ function SegmentText({
   onChangeText: (text: string) => void
   onSelectionChange: (start: number, end: number) => void
 }) {
-  const { colors, bodyFont } = useTheme()
+  const { colors, body } = useTheme()
   return (
     <TextInput
       ref={ref}
@@ -264,12 +250,12 @@ function SegmentText({
       onSelectionChange={(e) => onSelectionChange(e.nativeEvent.selection.start, e.nativeEvent.selection.end)}
       placeholder={first ? 'Begin anywhere…' : ''}
       placeholderTextColor={colors.paperDimmer}
-      selectionColor={alpha(colors.accentLight, 0.5)}
+      selectionColor={alpha(colors.accent, 0.5)}
       textAlignVertical="top"
       style={{
-        fontFamily: bodyFont,
-        fontSize: 19,
-        lineHeight: 31,
+        fontFamily: body.regular,
+        fontSize: 15,
+        lineHeight: 24,
         color: colors.paper,
         minHeight: only ? 320 : 48,
       }}
@@ -277,7 +263,7 @@ function SegmentText({
   )
 }
 
-/** A picture line in the body. The × takes it out of the note; the image file stays. */
+/** A picture line in the body. [remove] takes it out of the note; the image file stays. */
 function ImageSegment({ src, onRemove }: { src: string; onRemove: () => void }) {
   const { colors } = useTheme()
   return (
@@ -285,17 +271,25 @@ function ImageSegment({ src, onRemove }: { src: string; onRemove: () => void }) 
       {/^https?:/.test(src) ? (
         <Image
           source={{ uri: src }}
-          style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 18, marginVertical: 8 }}
+          style={{ width: '100%', aspectRatio: 4 / 3, marginVertical: 8 }}
           resizeMode="contain"
         />
       ) : (
         <RevealImage name={src} visible />
       )}
-      <View style={{ position: 'absolute', top: 16, right: 8 }}>
-        <IconButton onPress={onRemove} label="Remove picture" tint={alpha(colors.ink, 0.7)}>
-          <Icon.close color={colors.paper} size={18} />
-        </IconButton>
-      </View>
+      <Press
+        onPress={onRemove}
+        accessibilityLabel="Remove picture"
+        style={{
+          position: 'absolute',
+          top: 16,
+          right: 8,
+          backgroundColor: alpha(colors.ink, 0.8),
+          padding: 6,
+        }}
+      >
+        <Text style={[styles.small, { color: colors.paper }]}>[remove]</Text>
+      </Press>
     </View>
   )
 }
@@ -307,20 +301,30 @@ function SaveButton({ onPress }: { onPress: () => void }) {
       onPress={onPress}
       haptic
       accessibilityLabel="Save and close"
-      style={[
-        styles.row,
-        {
-          gap: 6,
-          backgroundColor: colors.accent,
-          borderRadius: 14,
-          height: 38,
-          paddingHorizontal: 14,
-          marginHorizontal: 4,
-        },
-      ]}
+      style={{
+        backgroundColor: colors.accent,
+        height: 34,
+        justifyContent: 'center',
+        paddingHorizontal: 12,
+        marginHorizontal: 8,
+      }}
     >
-      <Icon.check color={colors.onAccent} size={18} strokeWidth={2.25} />
-      <Text style={{ fontFamily: fonts.sansSemi, fontSize: 14.5, color: colors.onAccent }}>Save</Text>
+      <Text style={[styles.text, { fontFamily: fonts.monoBold, color: colors.onAccent }]}>save</Text>
+    </Press>
+  )
+}
+
+/** A header action as bracketed text: [view] [del] */
+function TextButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const { colors } = useTheme()
+  return (
+    <Press
+      onPress={onPress}
+      accessibilityLabel={label}
+      hitSlop={6}
+      style={{ paddingHorizontal: 6, paddingVertical: 8 }}
+    >
+      <Text style={[styles.text, { color: colors.paperDim }]}>[{label}]</Text>
     </Press>
   )
 }
@@ -329,36 +333,10 @@ function SaveButton({ onPress }: { onPress: () => void }) {
 function KindBadge({ note }: { note: Note }) {
   const { colors } = useTheme()
   const kind = noteKind(note)
-  const iconProps = { size: 13, color: colors.accentLight }
-  let icon = <Icon.pen {...iconProps} />
-  let label = 'Loose note · kept out of Read'
-  if (kind === 'tagPage') {
-    icon = <Icon.hash {...iconProps} />
-    label = `Page for #${tagPageName(note)}`
-  } else if (kind === 'dated') {
-    icon = <Icon.read {...iconProps} />
-    label = 'Gathered into Read'
-  }
-  return (
-    <View
-      style={[
-        styles.row,
-        {
-          alignSelf: 'flex-start',
-          gap: 6,
-          backgroundColor: colors.inkSurface,
-          borderRadius: 999,
-          paddingHorizontal: 10,
-          paddingVertical: 5,
-          marginTop: 6,
-          marginBottom: 18,
-        },
-      ]}
-    >
-      {icon}
-      <Text style={{ fontFamily: fonts.sans, fontSize: 12, color: colors.paperDimmer }}>{label}</Text>
-    </View>
-  )
+  let label = 'loose note, kept out of Read'
+  if (kind === 'tagPage') label = `the page for #${tagPageName(note)}`
+  else if (kind === 'dated') label = 'gathered into Read'
+  return <Text style={[styles.small, { color: colors.paperDimmer, marginBottom: 14 }]}># {label}</Text>
 }
 
 function PdfCard({ path }: { path: string }) {
@@ -371,22 +349,12 @@ function PdfCard({ path }: { path: string }) {
   return (
     <Press
       onPress={open}
-      scale={0.98}
-      style={[
-        styles.row,
-        { gap: 14, backgroundColor: colors.inkSurface, borderRadius: 18, padding: 16, marginBottom: 18 },
-      ]}
+      style={{ borderWidth: 1, borderColor: colors.inkSurface2, padding: 12, marginBottom: 14 }}
     >
-      <Icon.doc color={colors.accentLight} size={28} />
-      <View style={{ flex: 1 }}>
-        <Text style={{ fontFamily: fonts.sansMedium, fontSize: 15.5, color: colors.paper }}>
-          PDF snapshot
-        </Text>
-        <Text style={{ fontFamily: fonts.sans, fontSize: 12.5, color: colors.paperDimmer }}>
-          Tap to open in your PDF viewer
-        </Text>
-      </View>
-      <Icon.chevronRight color={colors.paperDimmer} size={18} />
+      <Text style={[styles.text, { color: colors.paper }]}>
+        <Text style={{ color: colors.accent }}>&gt; </Text>PDF snapshot
+      </Text>
+      <Text style={[styles.small, { color: colors.paperDimmer }]}>tap to open it in your PDF viewer</Text>
     </Press>
   )
 }
@@ -395,18 +363,17 @@ function PdfCard({ path }: { path: string }) {
 function AttachedImage({ path, onPress }: { path?: string; onPress: () => void }) {
   const { colors } = useTheme()
   return (
-    <Press onPress={onPress} scale={0.98} style={{ marginBottom: 18 }}>
+    <Press onPress={onPress} style={{ marginBottom: 14 }}>
       {path ? (
         <Image
           source={{ uri: fileUri(path) }}
-          style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 18, backgroundColor: colors.inkSurface }}
+          style={{ width: '100%', aspectRatio: 4 / 3, backgroundColor: colors.inkSurface }}
           resizeMode="contain"
         />
       ) : (
         <View
           style={{
             height: 170,
-            borderRadius: 18,
             borderWidth: 1,
             borderStyle: 'dashed',
             borderColor: colors.inkSurface2,
@@ -415,8 +382,7 @@ function AttachedImage({ path, onPress }: { path?: string; onPress: () => void }
             gap: 8,
           }}
         >
-          <Icon.imagePlus color={colors.paperDimmer} size={28} />
-          <Text style={{ fontFamily: fonts.sans, color: colors.paperDimmer }}>Choose an image</Text>
+          <Text style={[styles.text, { color: colors.paperDimmer }]}>[choose an image]</Text>
         </View>
       )}
     </Press>
@@ -440,10 +406,15 @@ function FormatBar({ onFormat }: { onFormat: (format: Format) => void }) {
         },
       ]}
     >
-      {FORMATS.map(({ Icon: FormatIcon, format }) => (
-        <IconButton key={format} label={format} onPress={() => onFormat(format)}>
-          <FormatIcon color={colors.paperDim} size={20} />
-        </IconButton>
+      {FORMATS.map(({ label, format }) => (
+        <Press
+          key={format}
+          accessibilityLabel={format}
+          onPress={() => onFormat(format)}
+          style={{ flex: 1, height: 40, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Text style={[styles.text, { fontFamily: fonts.monoBold, color: colors.paperDim }]}>{label}</Text>
+        </Press>
       ))}
     </View>
   )

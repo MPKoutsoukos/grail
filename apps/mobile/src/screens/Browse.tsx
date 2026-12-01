@@ -2,9 +2,8 @@ import { useCallback, useMemo, useState } from 'react'
 import { SectionList, Text, View } from 'react-native'
 import Animated, { FadeIn } from 'react-native-reanimated'
 import { excerpt, isDeleted, matchesText, pickEcho, type Note } from '@grail/core'
-import { Empty, Eyebrow, Header, Press, SearchField } from '../ui'
+import { Empty, Header, Heading, Press, SearchField } from '../ui'
 import { fonts, useTheme } from '../theme'
-import { Icon } from '../icons'
 import { EnvMark } from '../env'
 import { NoteRow } from './NoteRow'
 import { ago, dateGroup } from '../dates'
@@ -69,7 +68,7 @@ export function BrowseScreen({
         removeClippedSubviews
         ListHeaderComponent={
           <View>
-            <View style={{ marginBottom: 16 }}>
+            <View style={{ marginTop: 12, marginBottom: 8 }}>
               <SearchField value={query} onChange={setQuery} />
             </View>
             {echo && (
@@ -78,19 +77,15 @@ export function BrowseScreen({
           </View>
         }
         renderSectionHeader={({ section }) =>
-          section.title ? (
-            <Eyebrow style={{ marginTop: 8, marginBottom: 8, marginLeft: 4 }}>{section.title}</Eyebrow>
-          ) : null
+          section.title ? <Heading style={{ marginTop: 18, marginBottom: 2 }}>{section.title}</Heading> : null
         }
         ListEmptyComponent={
           notes.length === 0 ? (
-            <Empty icon={<Icon.pen color={colors.accentLight} />} title="An empty vessel">
-              Tap + to write your first fragment. Everything stays in plain markdown files.
+            <Empty title="An empty vessel">
+              Tap + new to write your first fragment. Everything stays in plain markdown files.
             </Empty>
           ) : (
-            <Empty icon={<Icon.search color={colors.accentLight} />} title="Nothing matches">
-              Try fewer words, or a #tag.
-            </Empty>
+            <Empty title="Nothing matches">Try fewer words, or a #tag.</Empty>
           )
         }
       />
@@ -98,37 +93,30 @@ export function BrowseScreen({
   )
 }
 
+/** An older note brought back, on a green rule like a quote. */
 function EchoCard({ note, onOpen, onShuffle }: { note: Note; onOpen: () => void; onShuffle: () => void }) {
   const { colors } = useTheme()
+  const label = { fontFamily: fonts.mono, fontSize: 12, lineHeight: 17 }
   return (
-    <Animated.View entering={FadeIn.duration(320)}>
-      <Press
-        onPress={onOpen}
-        scale={0.985}
-        style={{
-          backgroundColor: colors.inkSurface,
-          borderRadius: 20,
-          padding: 16,
-          paddingRight: 48,
-          marginBottom: 18,
-        }}
-      >
-        <Eyebrow color={colors.accentLight} style={{ marginBottom: 8 }}>
-          ✦ echo · {ago(note.created)}
-        </Eyebrow>
-        <Text
-          numberOfLines={3}
-          style={{ fontFamily: fonts.serifItalic, fontSize: 17, lineHeight: 27, color: colors.paperDim }}
-        >
-          “{excerpt(note.body, 220)}”
-        </Text>
+    <Animated.View entering={FadeIn.duration(320)} style={{ marginTop: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
+        <Text style={[label, { color: colors.accentLight }]}>echo · {ago(note.created)}</Text>
         <Press
           onPress={onShuffle}
           accessibilityLabel="Another echo"
-          style={{ position: 'absolute', right: 6, top: 6, padding: 10 }}
+          hitSlop={8}
+          style={{ marginLeft: 'auto' }}
         >
-          <Icon.shuffle color={colors.paperDimmer} size={18} />
+          <Text style={[label, { color: colors.paperDimmer }]}>[another]</Text>
         </Press>
+      </View>
+      <Press onPress={onOpen} style={{ borderLeftWidth: 2, borderLeftColor: colors.accent, paddingLeft: 12 }}>
+        <Text
+          numberOfLines={3}
+          style={{ fontFamily: fonts.mono, fontSize: 14, lineHeight: 21, color: colors.paperDim }}
+        >
+          {excerpt(note.body, 220)}
+        </Text>
       </Press>
     </Animated.View>
   )
