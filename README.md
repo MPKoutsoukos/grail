@@ -1,5 +1,7 @@
 # grail
 
+[![Android](https://github.com/MPKoutsoukos/grail/actions/workflows/android.yml/badge.svg)](https://github.com/MPKoutsoukos/grail/actions/workflows/android.yml)
+
 A local-first notebook for Android, Windows and Linux. Notes are plain Markdown files in a folder you choose.
 There's no account, no ads and no tracking.
 
