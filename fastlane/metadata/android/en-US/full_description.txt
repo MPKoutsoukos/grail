@@ -37,7 +37,7 @@ grail is a quiet place for writing that comes in pieces: thoughts, characters, p
 <b>Make it yours</b>
 <ul>
 <li>A short illustrated tour on first start, and any time from Settings.</li>
-<li>Five themes: Ink, Reliquary, Vellum, Moss and Midnight.</li>
+<li>Two themes: Terminal (dark) and Terminal light.</li>
 <li>Serif, sans or mono reading text.</li>
 </ul>
 

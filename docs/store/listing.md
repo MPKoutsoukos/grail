@@ -39,7 +39,7 @@ ECHOES
 • Now and then, grail brings back an older fragment, especially on its anniversary.
 
 MAKE IT YOURS
-• Five themes: Ink, Reliquary, Vellum, Moss and Midnight.
+• Two themes: Terminal (dark) and Terminal light.
 • Serif, sans or mono reading text.
 
 PRIVATE BY DESIGN
