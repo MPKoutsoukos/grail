@@ -26,7 +26,8 @@ export interface Scene {
   elements: SceneElement[]
 }
 
-export const DRAWING_PAPER = '#16130f'
+// The canvas: the terminal theme's background, #1c1c1c.
+export const DRAWING_PAPER = '#1c1c1c'
 // Pen colours from the xterm palette: grey, gold, green, blue, red, purple.
 export const DRAWING_COLORS = ['#d0d0d0', '#ffd75f', '#87d75f', '#5fafff', '#ff5f5f', '#d787ff']
 export const DRAWING_SIZES = [2, 4, 8, 16]

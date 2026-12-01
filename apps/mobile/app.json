@@ -5,7 +5,7 @@
     "version": "1.1.2",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#16130f",
+    "backgroundColor": "#1c1c1c",
     "icon": "./assets/icon.png",
     "android": {
       "package": "com.grailnotebook.app",
@@ -36,7 +36,7 @@
           "image": "./assets/splash.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#16130f"
+          "backgroundColor": "#1c1c1c"
         }
       ],
       [

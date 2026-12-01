@@ -47,7 +47,7 @@ export function DrawToolbar({
       disabled={!enabled}
       accessibilityLabel={label}
       hitSlop={6}
-      style={{ paddingHorizontal: 4 }}
+      style={{ paddingHorizontal: 2 }}
     >
       <Text style={[styles.text, { color: enabled ? colors.paperDim : colors.inkSurface2 }]}>[{label}]</Text>
     </Press>
@@ -61,7 +61,7 @@ export function DrawToolbar({
 
   return (
     <View style={{ marginHorizontal: 12, marginTop: 8 }}>
-      <View style={[styles.row, bar, { paddingVertical: 4 }]}>
+      <View style={[styles.row, bar, { paddingVertical: 4, flexWrap: 'wrap', rowGap: 4 }]}>
         <View style={[styles.row, { gap: 2 }]}>
           {TOOLS.map(({ tool: value, Icon, label }) => (
             <Press
@@ -69,8 +69,8 @@ export function DrawToolbar({
               onPress={() => onTool(value)}
               accessibilityLabel={label}
               style={{
-                width: 42,
-                height: 42,
+                width: 38,
+                height: 38,
                 alignItems: 'center',
                 justifyContent: 'center',
                 backgroundColor: tool === value ? colors.accent : 'transparent',
