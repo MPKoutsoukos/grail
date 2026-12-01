@@ -2,14 +2,14 @@
   "expo": {
     "name": "grail",
     "slug": "grail",
-    "version": "1.1.2",
+    "version": "1.1.3",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#1c1c1c",
     "icon": "./assets/icon.png",
     "android": {
       "package": "com.grailnotebook.app",
-      "versionCode": 10102,
+      "versionCode": 10103,
       "softwareKeyboardLayoutMode": "resize",
       "blockedPermissions": [
         "android.permission.ACCESS_NETWORK_STATE",
