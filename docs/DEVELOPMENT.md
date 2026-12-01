@@ -38,9 +38,10 @@ Each long-lived branch builds its own app, so all four can be installed side by 
 | `staging` | `com.grailnotebook.app.staging` | workflow artifact              |
 | `main`    | `com.grailnotebook.app`         | GitHub Release + `.aab` artifact |
 
-Changes move `dev` → `qa` → `staging` → `main`. Every push type-checks the app, runs the core tests and builds a
-signed APK. After each build the pipeline updates [grail-desktop](https://github.com/MPKoutsoukos/grail-desktop)'s
-`grail` submodule and `mirror.json` on the same branch, which triggers the matching Windows and Linux builds.
+Changes move `dev` → `qa` → `staging` → `main`. Every push first runs the unit tests (core and app logic);
+only if they pass does it type-check the app and build a signed APK. After each build the pipeline updates
+[grail-desktop](https://github.com/MPKoutsoukos/grail-desktop)'s `grail` submodule and `mirror.json` on the same branch,
+which triggers the matching Windows and Linux builds.
 
 ## Signing
 

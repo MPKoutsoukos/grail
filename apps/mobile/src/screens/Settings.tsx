@@ -5,7 +5,7 @@ import { Card, Divider, Eyebrow, Header, Press, Row, styles } from '../ui'
 import { fonts, useTheme, type ReadingFont } from '../theme'
 import { Icon } from '../icons'
 import type { Data, ReadLayout } from '../data'
-import { folderLabel } from '../store'
+import { folderLabel } from '../homeFolder'
 
 const READING_FONTS: { id: ReadingFont; family: string }[] = [
   { id: 'serif', family: fonts.serif },

@@ -19,17 +19,8 @@ import { SwipeRow } from '../swipe'
 import { EASE_OUT, sheetIn } from '../motion'
 import type { ReadLayout } from '../data'
 import { NotebookSearch } from './NotebookSearch'
+import { dayLabel, sameDay } from '../dates'
 
-const dayKey = (time: number) => new Date(time).toDateString()
-const dayLabel = (time: number) => {
-  const date = new Date(time)
-  const sameYear = date.getFullYear() === new Date().getFullYear()
-  return date.toLocaleDateString(undefined, {
-    day: 'numeric',
-    month: 'short',
-    ...(sameYear ? {} : { year: 'numeric' }),
-  })
-}
 const listMotion = LinearTransition.duration(200).easing(EASE_OUT)
 
 export function ReadScreen({
@@ -111,7 +102,7 @@ export function ReadScreen({
 
   const renderItem = ({ item, index }: { item: Note; index: number }) => {
     const prev = shown[index - 1]
-    const newDay = !prev || dayKey(prev.created) !== dayKey(item.created)
+    const newDay = !prev || !sameDay(prev.created, item.created)
     const image = item.drawingPath ?? item.mediaPath
     const asCard = template === 'cards'
     return (

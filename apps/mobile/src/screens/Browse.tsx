@@ -1,46 +1,13 @@
 import { useCallback, useMemo, useState } from 'react'
 import { SectionList, Text, View } from 'react-native'
 import Animated, { FadeIn } from 'react-native-reanimated'
-import { excerpt, isDeleted, matchesText, noteKind, type Note } from '@grail/core'
+import { excerpt, isDeleted, matchesText, pickEcho, type Note } from '@grail/core'
 import { Empty, Eyebrow, Header, Press, SearchField } from '../ui'
 import { fonts, useTheme } from '../theme'
 import { Icon } from '../icons'
 import { EnvMark } from '../env'
-import { NoteRow, ago } from './NoteRow'
-
-const DAY = 86_400_000
-
-/**
- * The "echo" at the top of Browse: a dated note at least a week old. Notes written on the same day
- * of the month as today come first. The pick only changes once a day; `shuffle` picks another.
- */
-function pickEcho(notes: Note[], shuffle: number): Note | null {
-  const now = new Date()
-  const older = notes.filter(
-    (note) =>
-      noteKind(note) === 'dated' &&
-      !isDeleted(note) &&
-      note.body.trim() &&
-      now.getTime() - note.created > 7 * DAY,
-  )
-  if (!older.length) return null
-  const sameDay = older.filter((note) => new Date(note.created).getDate() === now.getDate())
-  const pool = sameDay.length ? sameDay : older
-  return pool[(Math.floor(Date.now() / DAY) + shuffle) % pool.length]
-}
-
-/** Section title for a date: Today, Yesterday, This week, This month, or the month and year. */
-function dateGroup(time: number): string {
-  const date = new Date(time)
-  const now = new Date()
-  const localDay = (d: Date) => Math.floor((d.getTime() - d.getTimezoneOffset() * 60_000) / DAY)
-  const daysAgo = localDay(now) - localDay(date)
-  if (daysAgo === 0) return 'Today'
-  if (daysAgo === 1) return 'Yesterday'
-  if (daysAgo < 7) return 'This week'
-  if (date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear()) return 'This month'
-  return date.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
-}
+import { NoteRow } from './NoteRow'
+import { ago, dateGroup } from '../dates'
 
 export function BrowseScreen({
   notes,

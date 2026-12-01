@@ -6,7 +6,8 @@ import { memo, type ReactNode } from 'react'
 import { Image, Linking, ScrollView, Text, View, type TextStyle } from 'react-native'
 import { RevealImage } from './images'
 import { alpha, fonts, useTheme } from './theme'
-import { LinkCards, urlsIn } from './linkpreview'
+import { LinkCards } from './linkpreview'
+import { urlsIn } from './links'
 import { parseBlocks, type Block } from './markdownBlocks'
 
 const INLINE =

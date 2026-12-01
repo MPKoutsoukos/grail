@@ -1,9 +1,27 @@
 // App state for the open home folder: notes, settings, saved views and the Read order. Stored in the
 // same files, with the same rules, as the desktop app.
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { DEFAULT_THEME, SIDECARS, Home, isDeleted, markDeleted, type Note, type Theme } from '@grail/core'
-import { copyHome, deviceStore, loadFolder, saveFolder, type HomeFolder } from './store'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import {
+  DEFAULT_THEME,
+  EMPTY_READ_ORDER,
+  SIDECARS,
+  Home,
+  isDeleted,
+  markDeleted,
+  moveInRead,
+  orderedIds,
+  parseReadOrders,
+  placeInRead,
+  takeOutOfRead,
+  type Note,
+  type ReadOrder,
+  type ReadOrders,
+  type Theme,
+} from '@grail/core'
+import { copyHome, deviceStore, loadFolder, saveFolder } from './store'
+import type { HomeFolder } from './homeFolder'
+import { useSidecar } from './useSidecar'
 import type { ReadingFont } from './theme'
 
 export type ReadLayout = 'manuscript' | 'timeline' | 'codex' | 'cards'
@@ -31,60 +49,6 @@ export interface SavedView {
   query: string
   created: number
 }
-interface ReadOrder {
-  order: string[]
-  removed: string[]
-}
-type ReadOrders = Record<string, ReadOrder>
-
-/** A JSON sidecar file as state. It is only written back after an update, not after loading. */
-function useSidecar<T>(home: Home | null, name: string, fallback: T, normalize: (raw: unknown) => T) {
-  const [value, setValue] = useState<T>(fallback)
-  const [ready, setReady] = useState(false)
-  const dirty = useRef(false)
-  const normalizeRef = useRef(normalize)
-  useEffect(() => {
-    normalizeRef.current = normalize
-  })
-  useEffect(() => {
-    if (!home) return
-    let cancelled = false
-    home.readJson<unknown>(name, null).then((raw) => {
-      if (cancelled) return
-      setValue(normalizeRef.current(raw))
-      setReady(true)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [home, name])
-  useEffect(() => {
-    if (!home || !dirty.current) return
-    dirty.current = false
-    void home.writeJson(name, value)
-  }, [home, name, value])
-  const update = useCallback((change: (current: T) => T) => {
-    dirty.current = true
-    setValue(change)
-  }, [])
-  return [value, update, ready] as const
-}
-
-/**
- * The Read order: ids in the saved order first, then any notes that aren't in it yet, oldest first.
- * Removed notes and ids of notes that no longer exist are left out.
- */
-function orderedIds(eligible: Note[], state: ReadOrder): string[] {
-  const exists = new Set(eligible.map((note) => note.id))
-  const removed = new Set(state.removed)
-  const ids = [...new Set(state.order)].filter((id) => exists.has(id) && !removed.has(id))
-  const ordered = new Set(ids)
-  const unordered = eligible
-    .filter((note) => !ordered.has(note.id) && !removed.has(note.id))
-    .sort((a, b) => a.created - b.created)
-  return [...ids, ...unordered.map((note) => note.id)]
-}
-
 function useData() {
   const [{ folder, firstRun }, setFolderState] = useState(loadFolder)
   const [home, setHome] = useState<Home | null>(null)
@@ -147,14 +111,7 @@ function useData() {
   const [views, setViews] = useSidecar<SavedView[]>(home, SIDECARS.views, [], (raw) =>
     Array.isArray(raw) ? raw : [],
   )
-  const [readOrders, setReadOrders] = useSidecar<ReadOrders>(home, SIDECARS.review, {}, (raw) => {
-    // Older files held one order for the main notebook; now there is one per notebook ('' = main).
-    const old = raw as { order?: string[]; removed?: string[] } | null
-    if (old && (Array.isArray(old.order) || Array.isArray(old.removed))) {
-      return { '': { order: old.order ?? [], removed: old.removed ?? [] } }
-    }
-    return raw && typeof raw === 'object' ? (raw as ReadOrders) : {}
-  })
+  const [readOrders, setReadOrders] = useSidecar<ReadOrders>(home, SIDECARS.review, {}, parseReadOrders)
 
   const saveNote = useCallback(
     async (note: Note) => {
@@ -198,33 +155,17 @@ function useData() {
   /** One notebook's Read: its notes in order, and the actions that change the order. `key` '' is the main notebook. */
   const readView = useCallback(
     (key: string, eligible: Note[]) => {
-      const EMPTY: ReadOrder = { order: [], removed: [] }
-      const state = readOrders[key] ?? EMPTY
+      const state = readOrders[key] ?? EMPTY_READ_ORDER
       const byId = new Map(eligible.map((note) => [note.id, note]))
       const update = (change: (state: ReadOrder) => ReadOrder) =>
-        setReadOrders((all) => ({ ...all, [key]: change(all[key] ?? EMPTY) }))
+        setReadOrders((all) => ({ ...all, [key]: change(all[key] ?? EMPTY_READ_ORDER) }))
       return {
         notes: orderedIds(eligible, state).map((id) => byId.get(id)!),
         removedIds: new Set(state.removed),
-        /** Swap a note with its neighbour above (-1) or below (1). */
         move: (id: string, direction: -1 | 1) =>
-          update((current) => {
-            const ids = orderedIds(eligible, current)
-            const from = ids.indexOf(id)
-            const to = from + direction
-            if (from < 0 || to < 0 || to >= ids.length) return current
-            ;[ids[from], ids[to]] = [ids[to], ids[from]]
-            return { ...current, order: ids }
-          }),
-        /** Move a note to position `index` among the others. */
-        place: (id: string, index: number) =>
-          update((current) => {
-            const ids = orderedIds(eligible, current).filter((other) => other !== id)
-            ids.splice(Math.max(0, Math.min(index, ids.length)), 0, id)
-            return { ...current, order: ids }
-          }),
-        remove: (id: string) =>
-          update((current) => ({ ...current, removed: [...new Set([...current.removed, id])] })),
+          update((current) => moveInRead(eligible, current, id, direction)),
+        place: (id: string, index: number) => update((current) => placeInRead(eligible, current, id, index)),
+        remove: (id: string) => update((current) => takeOutOfRead(current, id)),
       }
     },
     [readOrders, setReadOrders],

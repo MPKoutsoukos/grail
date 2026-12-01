@@ -5,17 +5,7 @@ import { Press } from '../ui'
 import { alpha, fonts, useTheme } from '../theme'
 import { Icon, NoteTypeIcon } from '../icons'
 import { fileUri } from '../store'
-
-export function ago(time: number, now = Date.now()): string {
-  const minutes = Math.round((now - time) / 60_000)
-  if (minutes < 1) return 'just now'
-  if (minutes < 60) return `${minutes} min ago`
-  const hours = Math.round(minutes / 60)
-  if (hours < 24) return `${hours} h ago`
-  const days = Math.round(hours / 24)
-  if (days < 30) return `${days} d ago`
-  return new Date(time).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
-}
+import { ago } from '../dates'
 
 export const NoteRow = memo(function NoteRow({
   note,

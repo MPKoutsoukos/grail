@@ -9,19 +9,9 @@ import { Directory, File, Paths } from 'expo-file-system'
 import { Press, styles } from './ui'
 import { alpha, fonts, useTheme } from './theme'
 import { Icon } from './icons'
+import { absoluteUrl, imageFileName, isYouTube, siteOf, summarizePage } from './links'
 
 export type Preview = { title: string; description: string; site: string; image: string | null; at: number }
-
-/** A bare web address in text (trailing punctuation stays out of it). */
-const URL_RE = /https?:\/\/[^\s<>()[\]"'`]+[^\s<>()[\]"'`.,;:!?]/g
-
-export function urlsIn(text: string): string[] {
-  return [...new Set([...text.matchAll(URL_RE)].map((m) => m[0]))]
-}
-
-const siteOf = (url: string) =>
-  (/^https?:\/\/([^/?#:]+)/i.exec(url)?.[1] ?? url).replace(/^www\./i, '').toLowerCase()
-const originOf = (url: string) => /^(https?:\/\/[^/?#]+)/i.exec(url)?.[1] ?? ''
 
 // The "Always" setting, passed down from the app's settings.
 const Ctx = createContext<{ always: boolean; setAlways: (v: boolean) => void }>({
@@ -68,20 +58,6 @@ async function save(url: string, preview: Preview) {
   listeners.forEach((listener) => listener())
 }
 
-/** A file name for a page's preview image (djb2 hash of the URL). */
-function imageFileName(url: string) {
-  let hash = 5381
-  for (let i = 0; i < url.length; i++) hash = ((hash << 5) + hash + url.charCodeAt(i)) | 0
-  return `${(hash >>> 0).toString(16)}.img`
-}
-
-function absoluteUrl(pageUrl: string, url: string) {
-  if (url.startsWith('//')) return `https:${url}`
-  if (url.startsWith('/')) return originOf(pageUrl) + url
-  if (/^https?:/i.test(url)) return url
-  return `${originOf(pageUrl)}/${url}`
-}
-
 /** Downloads a preview image into the cache folder and returns its local URI. */
 async function saveImage(pageUrl: string, imageUrl: string | null | undefined): Promise<string | null> {
   if (!imageUrl) return null
@@ -102,42 +78,8 @@ function fetchWithTimeout(url: string, init: RequestInit = {}): Promise<Response
   return fetch(url, { ...init, signal: controller.signal }).finally(() => clearTimeout(timeout))
 }
 
-const ENTITIES: Record<string, string> = {
-  amp: '&',
-  lt: '<',
-  gt: '>',
-  quot: '"',
-  apos: "'",
-  nbsp: ' ',
-  '#39': "'",
-}
-/** Decodes HTML entities and collapses whitespace. */
-const decodeHtml = (html: string) =>
-  html
-    .replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (entity, name: string) => {
-      if (name[0] !== '#') return ENTITIES[name.toLowerCase()] ?? entity
-      const hex = name[1].toLowerCase() === 'x'
-      return String.fromCodePoint(hex ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10))
-    })
-    .replace(/\s+/g, ' ')
-    .trim()
-
-/** The content of the first of these <meta> tags that the page has (attributes in either order). */
-function metaContent(html: string, ...names: string[]): string {
-  for (const name of names) {
-    const match =
-      new RegExp(`<meta[^>]+(?:property|name)=["']${name}["'][^>]*content=["']([^"']*)["']`, 'i').exec(
-        html,
-      ) ??
-      new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]*(?:property|name)=["']${name}["']`, 'i').exec(html)
-    if (match?.[1]) return decodeHtml(match[1])
-  }
-  return ''
-}
-
 async function fetchPreview(url: string): Promise<Preview> {
-  const site = siteOf(url)
-  if (/(^|\.)(youtube\.com|youtu\.be)$/.test(site)) {
+  if (isYouTube(url)) {
     const response = await fetchWithTimeout(
       `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(url)}`,
     )
@@ -158,17 +100,14 @@ async function fetchPreview(url: string): Promise<Preview> {
   if (!response.ok) throw new Error(`The page answered ${response.status}`)
   const type = response.headers.get('content-type') ?? ''
   if (type.startsWith('image/')) {
-    return { title: '', description: '', site, image: await saveImage(url, url), at: Date.now() }
+    return { title: '', description: '', site: siteOf(url), image: await saveImage(url, url), at: Date.now() }
   }
-  const html = (await response.text()).slice(0, 500_000)
-  const title =
-    metaContent(html, 'og:title', 'twitter:title') ||
-    decodeHtml(/<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1] ?? '')
+  const page = summarizePage(url, (await response.text()).slice(0, 500_000))
   return {
-    title,
-    description: metaContent(html, 'og:description', 'twitter:description', 'description'),
-    site: metaContent(html, 'og:site_name') || site,
-    image: await saveImage(url, metaContent(html, 'og:image', 'og:image:url', 'twitter:image')),
+    title: page.title,
+    description: page.description,
+    site: page.site,
+    image: await saveImage(url, page.imageUrl),
     at: Date.now(),
   }
 }

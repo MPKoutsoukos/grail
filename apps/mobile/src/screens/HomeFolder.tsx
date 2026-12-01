@@ -11,7 +11,8 @@ import { Button, Card, Divider, Header, Press, Row, styles } from '../ui'
 import { alpha, fonts, useTheme } from '../theme'
 import { Icon } from '../icons'
 import type { Data } from '../data'
-import { countNotes, folderLabel, pickFolder, type HomeFolder } from '../store'
+import { countNotes, pickFolder } from '../store'
+import { folderLabel, type HomeFolder } from '../homeFolder'
 
 /** Settings → Home folder. Also shown on start when the folder can't be opened (then without a back button). */
 export function HomeScreen({ data, onBack }: { data: Data; onBack?: () => void }) {

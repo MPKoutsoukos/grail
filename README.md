@@ -39,7 +39,7 @@ analytics, crash reports or Google services. Full policy: [grailnotebook.com/pri
 Requires Node 22+, JDK 17 or 21, and the Android SDK.
 
 ```sh
-npm ci && npm test                      # core tests
+npm ci && npm test                      # unit tests (core and app logic)
 cd apps/mobile
 npm ci
 npx tsc --noEmit

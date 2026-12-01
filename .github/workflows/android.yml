@@ -23,7 +23,21 @@ env:
   VERSION_CODE: ${{ github.run_number }}
 
 jobs:
+  # Unit tests for the shared core and the app's logic. Fast, and the build waits for them.
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Unit tests
+        run: npm test
+
   apk:
+    needs: test
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -50,10 +64,9 @@ jobs:
         working-directory: apps/mobile
         run: npm ci --no-audit --no-fund
 
-      - name: Check
-        run: |
-          (cd apps/mobile && npx tsc --noEmit)
-          node --test packages/core/src/*.test.ts
+      - name: Type check
+        working-directory: apps/mobile
+        run: npx tsc --noEmit
 
       - name: Version
         id: version
