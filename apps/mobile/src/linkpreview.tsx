@@ -9,7 +9,7 @@ import { Directory, File, Paths } from 'expo-file-system'
 import { Press, styles } from './ui'
 import { alpha, fonts, useTheme } from './theme'
 import { Icon } from './icons'
-import { absoluteUrl, imageFileName, isYouTube, siteOf, summarizePage } from './links'
+import { absoluteUrl, imageFileName, isYouTube, siteOf, summarizePage } from '@grail/core'
 
 export type Preview = { title: string; description: string; site: string; image: string | null; at: number }
 

@@ -7,7 +7,7 @@ import { Image, Linking, ScrollView, Text, View, type TextStyle } from 'react-na
 import { RevealImage } from './images'
 import { alpha, fonts, useTheme } from './theme'
 import { LinkCards } from './linkpreview'
-import { urlsIn } from './links'
+import { urlsIn } from '@grail/core'
 import { parseBlocks, type Block } from './markdownBlocks'
 
 const INLINE =

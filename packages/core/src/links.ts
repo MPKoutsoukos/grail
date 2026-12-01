@@ -1,5 +1,5 @@
 // Finding links in note text, and reading a link preview out of a web page's HTML. No network here:
-// fetching and caching are in linkpreview.tsx.
+// each app fetches and caches previews itself.
 
 /** A bare web address in text (trailing punctuation stays out of it). */
 const URL_PATTERN = /https?:\/\/[^\s<>()[\]"'`]+[^\s<>()[\]"'`.,;:!?]/g
