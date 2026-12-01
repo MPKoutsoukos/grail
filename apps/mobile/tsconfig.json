@@ -7,5 +7,6 @@
     "noUnusedLocals": true,
     "paths": { "@grail/core": ["../../packages/core/src/index.ts"] }
   },
-  "include": ["index.ts", "src/**/*.ts", "src/**/*.tsx"]
+  "include": ["index.ts", "src/**/*.ts", "src/**/*.tsx"],
+  "exclude": ["src/**/*.test.ts"]
 }

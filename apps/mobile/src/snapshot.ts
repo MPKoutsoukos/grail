@@ -4,7 +4,7 @@ import * as Print from 'expo-print'
 import { notebookMarkdown, type Note } from '@grail/core'
 import type { Data } from './data'
 import { imageDataUri } from './store'
-import { parseRow, tableStartsAt } from './table'
+import { parseBlocks, type Block } from './markdownBlocks.ts'
 
 export type SnapshotKind = 'md' | 'pdf'
 
@@ -86,80 +86,42 @@ function tableHtml(rows: string[][]): string {
   return `<table>${head}${rest.join('')}</table>`
 }
 
-/** Just enough Markdown to HTML for the PDF: headings, lists, quotes, code, tables and pictures. */
+/** Markdown to HTML for the PDF, using the same block parser as the in-app renderer. */
 function markdownToHtml(markdown: string, pictures: Map<string, string> = new Map()): string {
-  const lines = markdown.replace(/\r\n?/g, '\n').split('\n')
-  const out: string[] = []
-  let paragraph: string[] = []
-  let list: 'ul' | 'ol' | null = null
+  const html: string[] = []
+  let openList: 'ul' | 'ol' | null = null
+  for (const block of parseBlocks(markdown)) {
+    // Consecutive list items share one <ul> or <ol>.
+    const list = block.type === 'listItem' ? (block.number === null ? 'ul' : 'ol') : null
+    if (openList && list !== openList) html.push(`</${openList}>`)
+    if (list && list !== openList) html.push(`<${list}>`)
+    openList = list
+    html.push(blockHtml(block, pictures))
+  }
+  if (openList) html.push(`</${openList}>`)
+  return html.filter(Boolean).join('\n')
+}
 
-  const closeBlock = () => {
-    if (paragraph.length) {
-      out.push(`<p>${inlineHtml(paragraph.join(' '))}</p>`)
-      paragraph = []
-    }
-    if (list) {
-      out.push(`</${list}>`)
-      list = null
+function blockHtml(block: Block, pictures: Map<string, string>): string {
+  switch (block.type) {
+    case 'heading':
+      return `<h${block.level}>${inlineHtml(block.text)}</h${block.level}>`
+    case 'paragraph':
+      return `<p>${inlineHtml(block.text)}</p>`
+    case 'listItem':
+      return `<li>${inlineHtml(block.text)}</li>`
+    case 'quote':
+      return `<blockquote>${inlineHtml(block.text)}</blockquote>`
+    case 'code':
+      return `<pre>${escapeHtml(block.text)}</pre>`
+    case 'rule':
+      return '<hr/>'
+    case 'table':
+      return tableHtml(block.rows)
+    case 'image': {
+      // Only pictures from the notes folder are embedded; anything else is left out of the PDF.
+      const src = pictures.get(block.src)
+      return src ? `<p><img src="${src}"/></p>` : ''
     }
   }
-  const listItem = (kind: 'ul' | 'ol', text: string) => {
-    if (list !== kind) {
-      closeBlock()
-      out.push(`<${kind}>`)
-      list = kind
-    }
-    out.push(`<li>${inlineHtml(text)}</li>`)
-  }
-
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i].trim()
-    let match: RegExpExecArray | null
-
-    if (!line) {
-      closeBlock()
-    } else if ((match = /^(#{1,6})\s+(.*)$/.exec(line))) {
-      closeBlock()
-      const level = match[1].length
-      out.push(`<h${level}>${inlineHtml(match[2])}</h${level}>`)
-    } else if (tableStartsAt(lines, i)) {
-      closeBlock()
-      const header = parseRow(lines[i])
-      const rows = [header]
-      i += 2 // skip the header and the |---| line
-      while (i < lines.length && lines[i].trimStart().startsWith('|')) {
-        const cells = parseRow(lines[i])
-        rows.push(header.map((_, col) => cells[col] ?? ''))
-        i++
-      }
-      i-- // the for loop steps past the last row
-      out.push(tableHtml(rows))
-    } else if ((match = /^\*([^*]+)\*$/.exec(line))) {
-      closeBlock()
-      out.push(`<p><em>${inlineHtml(match[1])}</em></p>`)
-    } else if ((match = /^!\[[^\]]*\]\(([^)\s]+)\)\s*$/.exec(line))) {
-      closeBlock()
-      const src = pictures.get(match[1])
-      if (src) out.push(`<p><img src="${src}"/></p>`)
-    } else if ((match = /^[-*+]\s+(.*)$/.exec(line))) {
-      listItem('ul', match[1])
-    } else if ((match = /^(\d+)[.)]\s+(.*)$/.exec(line))) {
-      listItem('ol', match[2])
-    } else if (line.startsWith('```')) {
-      closeBlock()
-      const code: string[] = []
-      while (++i < lines.length && !lines[i].startsWith('```')) code.push(lines[i])
-      out.push(`<pre>${escapeHtml(code.join('\n'))}</pre>`)
-    } else if (/^([-*_])(\s*\1){2,}$/.test(line)) {
-      closeBlock()
-      out.push('<hr/>')
-    } else if ((match = /^>\s?(.*)$/.exec(line))) {
-      closeBlock()
-      out.push(`<blockquote>${inlineHtml(match[1])}</blockquote>`)
-    } else {
-      paragraph.push(line)
-    }
-  }
-  closeBlock()
-  return out.join('\n')
 }

@@ -1,7 +1,7 @@
 // Splits markdown into blocks for the renderer in markdown.tsx. Supports what grail notes use:
 // headings, paragraphs, lists, quotes, fenced code, rules, picture lines and tables.
 
-import { IMAGE_LINE, readTable, tableStartsAt } from './table'
+import { IMAGE_LINE, readTable, tableStartsAt } from './table.ts'
 
 export type Block =
   | { type: 'heading'; level: number; text: string }

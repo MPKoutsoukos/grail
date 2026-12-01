@@ -1,6 +1,6 @@
 // The editor toolbar's markdown formatting, as plain text operations.
 
-import { emptyTable, tableMarkdown } from './table'
+import { emptyTable, tableMarkdown } from './table.ts'
 
 export type Format = 'Bold' | 'Italic' | 'Heading' | 'List' | 'Quote' | 'Tag' | 'Table'
 
