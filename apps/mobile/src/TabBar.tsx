@@ -13,7 +13,15 @@ const TABS = [
   { key: 'tags', label: 'Tags', Icon: Icon.hash },
 ] as const
 
-export function TabBar({ tab, haptics, onChange }: { tab: Tab; haptics: boolean; onChange: (tab: Tab) => void }) {
+export function TabBar({
+  tab,
+  haptics,
+  onChange,
+}: {
+  tab: Tab
+  haptics: boolean
+  onChange: (tab: Tab) => void
+}) {
   const { colors } = useTheme()
   const insets = useSafeAreaInsets()
   return (

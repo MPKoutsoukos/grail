@@ -1,13 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import { FlatList, Text, View } from 'react-native'
-import {
-  categoryPool,
-  collectCategories,
-  isQueryActive,
-  matchesQuery,
-  matchesText,
-  type Note,
-} from '@grail/core'
+import { taggedNotes, collectTags, isQueryActive, matchesQuery, matchesText, type Note } from '@grail/core'
 import { Empty, Header, Press, SearchField, styles } from '../ui'
 import { alpha, fonts, useTheme } from '../theme'
 import { Icon } from '../icons'
@@ -26,7 +19,7 @@ export function TagsScreen({
 }) {
   const { colors } = useTheme()
   const [query, setQuery] = useState('')
-  const tags = useMemo(() => collectCategories(notes), [notes])
+  const tags = useMemo(() => collectTags(notes), [notes])
   const maxCount = Math.max(1, ...tags.map((tag) => tag.count))
   const searching = isQueryActive(query)
   const results = useMemo(
@@ -129,7 +122,7 @@ export function TagScreen({
 }) {
   const { colors } = useTheme()
   const [query, setQuery] = useState('')
-  const tagged = useMemo(() => categoryPool(notes, tag), [notes, tag])
+  const tagged = useMemo(() => taggedNotes(notes, tag), [notes, tag])
   const shown = useMemo(() => tagged.filter((note) => matchesText(note, query)), [tagged, query])
   const renderNote = useCallback(
     ({ item }: { item: Note }) => <NoteRow note={item} onOpen={onOpen} />,

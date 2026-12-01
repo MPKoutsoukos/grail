@@ -17,7 +17,7 @@ import { Markdown } from '../markdown'
 import { ImageViewer, RevealImage, prefetchAspects, type Opened } from '../images'
 import { SwipeRow } from '../swipe'
 import { EASE_OUT, sheetIn } from '../motion'
-import type { ReviewTemplate } from '../data'
+import type { ReadLayout } from '../data'
 import { NotebookSearch } from './NotebookSearch'
 
 const dayKey = (time: number) => new Date(time).toDateString()
@@ -51,7 +51,7 @@ export function ReadScreen({
   onNotebook?: (tag: string | null) => void
   tags: { name: string; count: number }[]
   notes: Note[]
-  template: ReviewTemplate
+  template: ReadLayout
   header?: React.ReactNode
   onBack?: () => void
   onEdit: (id: string) => void

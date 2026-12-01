@@ -4,7 +4,7 @@ import { PRESETS, type Theme } from '@grail/core'
 import { Card, Divider, Eyebrow, Header, Press, Row, styles } from '../ui'
 import { fonts, useTheme, type ReadingFont } from '../theme'
 import { Icon } from '../icons'
-import type { Data, ReviewTemplate } from '../data'
+import type { Data, ReadLayout } from '../data'
 import { folderLabel } from '../store'
 
 const READING_FONTS: { id: ReadingFont; family: string }[] = [
@@ -13,7 +13,7 @@ const READING_FONTS: { id: ReadingFont; family: string }[] = [
   { id: 'mono', family: fonts.mono },
 ]
 
-const TEMPLATES: { id: ReviewTemplate; name: string; hint: string }[] = [
+const TEMPLATES: { id: ReadLayout; name: string; hint: string }[] = [
   { id: 'manuscript', name: 'Manuscript', hint: 'continuous prose' },
   { id: 'timeline', name: 'Timeline', hint: 'date markers' },
   { id: 'codex', name: 'Codex', hint: 'by tag' },

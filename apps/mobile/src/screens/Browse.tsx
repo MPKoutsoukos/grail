@@ -18,7 +18,7 @@ function pickEcho(notes: Note[], shuffle: number): Note | null {
   const now = new Date()
   const older = notes.filter(
     (note) =>
-      noteKind(note) === 'timeline' &&
+      noteKind(note) === 'dated' &&
       !isDeleted(note) &&
       note.body.trim() &&
       now.getTime() - note.created > 7 * DAY,

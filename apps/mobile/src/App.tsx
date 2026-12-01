@@ -18,8 +18,8 @@ import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium'
 import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold'
 import { JetBrainsMono_400Regular } from '@expo-google-fonts/jetbrains-mono/400Regular'
 import {
-  categoryPool,
-  collectCategories,
+  taggedNotes,
+  collectTags,
   extForMime,
   isDeleted,
   noteKind,
@@ -45,7 +45,6 @@ import { WelcomeScreen } from './screens/Welcome'
 import { HomeScreen } from './screens/HomeFolder'
 import { TabBar, type Tab } from './TabBar'
 import { NewNoteButton, NewNoteSheet } from './NewNote'
-
 
 type Route =
   | { name: 'editor'; id: string }
@@ -162,10 +161,10 @@ function Shell({ data }: { data: Data }) {
     [data, push],
   )
 
-  const timeline = data.notes.filter((n) => noteKind(n) === 'timeline' && !isDeleted(n))
-  const mainRead = data.reviewView('', timeline)
-  const read = readNotebook ? data.reviewView(readNotebook, categoryPool(data.notes, readNotebook)) : mainRead
-  const allTags = collectCategories(data.notes)
+  const dated = data.notes.filter((n) => noteKind(n) === 'dated' && !isDeleted(n))
+  const mainRead = data.readView('', dated)
+  const read = readNotebook ? data.readView(readNotebook, taggedNotes(data.notes, readNotebook)) : mainRead
+  const allTags = collectTags(data.notes)
 
   const settingsButton = (
     <IconButton onPress={() => push({ name: 'settings' })} label="Settings">
@@ -194,7 +193,7 @@ function Shell({ data }: { data: Data }) {
             notebook={readNotebook}
             onNotebook={setReadNotebook}
             tags={allTags}
-            notes={read.compiled}
+            notes={read.notes}
             template={data.settings.reviewTemplate}
             header={settingsButton}
             onEdit={(id) => push({ name: 'editor', id })}
@@ -202,7 +201,7 @@ function Shell({ data }: { data: Data }) {
             onRemove={read.remove}
             onDelete={(id) => void data.deleteNote(id)}
             onPlace={read.place}
-            onExport={exportRead(readNotebook, read.compiled)}
+            onExport={exportRead(readNotebook, read.notes)}
           />
         )}
         {tab === 'tags' && (
@@ -244,7 +243,7 @@ type RouteContext = {
   pop: () => void
   open: (note: Note) => void
   exportRead: (notebook: string | null, notes: Note[]) => (kind: SnapshotKind) => Promise<void>
-  allTags: ReturnType<typeof collectCategories>
+  allTags: ReturnType<typeof collectTags>
 }
 
 /** The screen for a stacked route, or null if its note no longer exists. */
@@ -310,12 +309,12 @@ function routeScreen(route: Route, { data, push, pop, open, exportRead, allTags 
         />
       )
     case 'tagRead': {
-      const read = data.reviewView(route.tag, categoryPool(data.notes, route.tag))
+      const read = data.readView(route.tag, taggedNotes(data.notes, route.tag))
       return (
         <ReadScreen
           notebook={route.tag}
           tags={allTags}
-          notes={read.compiled}
+          notes={read.notes}
           template={data.settings.reviewTemplate}
           onBack={pop}
           onEdit={(id) => push({ name: 'editor', id })}
@@ -323,7 +322,7 @@ function routeScreen(route: Route, { data, push, pop, open, exportRead, allTags 
           onRemove={read.remove}
           onDelete={(id) => void data.deleteNote(id)}
           onPlace={read.place}
-          onExport={exportRead(route.tag, read.compiled)}
+          onExport={exportRead(route.tag, read.notes)}
         />
       )
     }

@@ -1,6 +1,6 @@
 import { memo } from 'react'
 import { Image, Text, View } from 'react-native'
-import { categoryName, excerpt, noteKind, type Note } from '@grail/core'
+import { tagPageName, excerpt, noteKind, type Note } from '@grail/core'
 import { Press } from '../ui'
 import { alpha, fonts, useTheme } from '../theme'
 import { Icon, NoteTypeIcon } from '../icons'
@@ -28,8 +28,8 @@ export const NoteRow = memo(function NoteRow({
 }) {
   const { colors } = useTheme()
   const kind = noteKind(note)
-  const heading = kind === 'timeline' ? excerpt(note.body, 80) || note.title : note.title || 'Untitled'
-  const sub = kind === 'timeline' ? note.title : excerpt(note.body)
+  const heading = kind === 'dated' ? excerpt(note.body, 80) || note.title : note.title || 'Untitled'
+  const sub = kind === 'dated' ? note.title : excerpt(note.body)
   // Only pictures get a thumbnail (a PDF snapshot's mediaPath is not an image).
   const thumbnail =
     note.drawingPath ?? (note.mediaPath && !note.mediaPath.endsWith('.pdf') ? note.mediaPath : undefined)
@@ -63,7 +63,7 @@ export const NoteRow = memo(function NoteRow({
             justifyContent: 'center',
           }}
         >
-          {categoryName(note) ? (
+          {tagPageName(note) ? (
             <Icon.hash color={colors.accentLight} size={20} />
           ) : (
             <NoteTypeIcon type={note.type} color={colors.accentLight} />
@@ -79,7 +79,7 @@ export const NoteRow = memo(function NoteRow({
           style={{ fontFamily: fonts.sans, fontSize: 12.5, color: colors.paperDimmer, marginTop: 2 }}
         >
           {ago(note.updated)}
-          {kind === 'category' ? ' · tag page' : kind === 'loose' ? ' · loose' : ''}
+          {kind === 'tagPage' ? ' · tag page' : kind === 'loose' ? ' · loose' : ''}
           {sub && sub !== heading ? ` · ${sub}` : ''}
         </Text>
         {(note.tags.length > 0 || outOfRead) && (

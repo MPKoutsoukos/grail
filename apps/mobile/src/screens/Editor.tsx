@@ -14,7 +14,7 @@ import {
   View,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { categoryName, noteKind, type Note } from '@grail/core'
+import { tagPageName, noteKind, type Note } from '@grail/core'
 import { Header, IconButton, Press, styles } from '../ui'
 import { alpha, fonts, useTheme } from '../theme'
 import { Icon } from '../icons'
@@ -332,10 +332,10 @@ function KindBadge({ note }: { note: Note }) {
   const iconProps = { size: 13, color: colors.accentLight }
   let icon = <Icon.pen {...iconProps} />
   let label = 'Loose note · kept out of Read'
-  if (kind === 'category') {
+  if (kind === 'tagPage') {
     icon = <Icon.hash {...iconProps} />
-    label = `Page for #${categoryName(note)}`
-  } else if (kind === 'timeline') {
+    label = `Page for #${tagPageName(note)}`
+  } else if (kind === 'dated') {
     icon = <Icon.read {...iconProps} />
     label = 'Gathered into Read'
   }

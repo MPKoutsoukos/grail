@@ -6,11 +6,11 @@ import { DEFAULT_THEME, SIDECARS, Home, isDeleted, markDeleted, type Note, type 
 import { copyHome, deviceStore, loadFolder, saveFolder, type HomeFolder } from './store'
 import type { ReadingFont } from './theme'
 
-export type ReviewTemplate = 'manuscript' | 'timeline' | 'codex' | 'cards'
+export type ReadLayout = 'manuscript' | 'timeline' | 'codex' | 'cards'
 export interface Settings {
   theme: Theme
   readingFont: ReadingFont
-  reviewTemplate: ReviewTemplate
+  reviewTemplate: ReadLayout
   echoes: boolean
   haptics: boolean
   linkPreviews: boolean // true: fetch link previews automatically; false: ask each time
@@ -31,11 +31,11 @@ export interface SavedView {
   query: string
   created: number
 }
-interface ReviewState {
+interface ReadOrder {
   order: string[]
   removed: string[]
 }
-type ReviewMap = Record<string, ReviewState>
+type ReadOrders = Record<string, ReadOrder>
 
 /** A JSON sidecar file as state. It is only written back after an update, not after loading. */
 function useSidecar<T>(home: Home | null, name: string, fallback: T, normalize: (raw: unknown) => T) {
@@ -74,7 +74,7 @@ function useSidecar<T>(home: Home | null, name: string, fallback: T, normalize: 
  * The Read order: ids in the saved order first, then any notes that aren't in it yet, oldest first.
  * Removed notes and ids of notes that no longer exist are left out.
  */
-function orderedIds(eligible: Note[], state: ReviewState): string[] {
+function orderedIds(eligible: Note[], state: ReadOrder): string[] {
   const exists = new Set(eligible.map((note) => note.id))
   const removed = new Set(state.removed)
   const ids = [...new Set(state.order)].filter((id) => exists.has(id) && !removed.has(id))
@@ -147,13 +147,13 @@ function useData() {
   const [views, setViews] = useSidecar<SavedView[]>(home, SIDECARS.views, [], (raw) =>
     Array.isArray(raw) ? raw : [],
   )
-  const [review, setReview] = useSidecar<ReviewMap>(home, SIDECARS.review, {}, (raw) => {
+  const [readOrders, setReadOrders] = useSidecar<ReadOrders>(home, SIDECARS.review, {}, (raw) => {
     // Older files held one order for the main notebook; now there is one per notebook ('' = main).
     const old = raw as { order?: string[]; removed?: string[] } | null
     if (old && (Array.isArray(old.order) || Array.isArray(old.removed))) {
       return { '': { order: old.order ?? [], removed: old.removed ?? [] } }
     }
-    return raw && typeof raw === 'object' ? (raw as ReviewMap) : {}
+    return raw && typeof raw === 'object' ? (raw as ReadOrders) : {}
   })
 
   const saveNote = useCallback(
@@ -196,15 +196,15 @@ function useData() {
   )
 
   /** One notebook's Read: its notes in order, and the actions that change the order. `key` '' is the main notebook. */
-  const reviewView = useCallback(
+  const readView = useCallback(
     (key: string, eligible: Note[]) => {
-      const EMPTY: ReviewState = { order: [], removed: [] }
-      const state = review[key] ?? EMPTY
+      const EMPTY: ReadOrder = { order: [], removed: [] }
+      const state = readOrders[key] ?? EMPTY
       const byId = new Map(eligible.map((note) => [note.id, note]))
-      const update = (change: (state: ReviewState) => ReviewState) =>
-        setReview((all) => ({ ...all, [key]: change(all[key] ?? EMPTY) }))
+      const update = (change: (state: ReadOrder) => ReadOrder) =>
+        setReadOrders((all) => ({ ...all, [key]: change(all[key] ?? EMPTY) }))
       return {
-        compiled: orderedIds(eligible, state).map((id) => byId.get(id)!),
+        notes: orderedIds(eligible, state).map((id) => byId.get(id)!),
         removedIds: new Set(state.removed),
         /** Swap a note with its neighbour above (-1) or below (1). */
         move: (id: string, direction: -1 | 1) =>
@@ -227,7 +227,7 @@ function useData() {
           update((current) => ({ ...current, removed: [...new Set([...current.removed, id])] })),
       }
     },
-    [review, setReview],
+    [readOrders, setReadOrders],
   )
 
   return useMemo(
@@ -250,7 +250,7 @@ function useData() {
           { id: String(Date.now()), name: name.trim() || 'Untitled view', query, created: Date.now() },
         ]),
       removeView: (id: string) => setViews((current) => current.filter((view) => view.id !== id)),
-      reviewView,
+      readView,
       saveNote,
       createNote,
       deleteNote,
@@ -270,7 +270,7 @@ function useData() {
       setSettings,
       views,
       setViews,
-      reviewView,
+      readView,
       saveNote,
       createNote,
       deleteNote,

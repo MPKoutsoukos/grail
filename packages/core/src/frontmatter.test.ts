@@ -116,7 +116,7 @@ test('a grail note keeps its own dates and tag list', () => {
 })
 
 test('#deleted: hidden until asked for, and restorable', async () => {
-  const { markDeleted, restoreNote, isDeleted, collectCategories, categoryPool } = await import('./note.ts')
+  const { markDeleted, restoreNote, isDeleted, collectTags, taggedNotes } = await import('./note.ts')
   const { matchesText, matchesQuery } = await import('./filter.ts')
   const n = markdownToNote('1.md', GRAY)
   const d = markDeleted(n)
@@ -128,9 +128,9 @@ test('#deleted: hidden until asked for, and restorable', async () => {
   assert.equal(matchesQuery(d, '#npcs'), false)
   assert.equal(matchesQuery(d, '#deleted'), true)
   assert.equal(matchesQuery(d, '#deleted #npcs'), false) // npcs membership is suspended while deleted
-  assert.deepEqual(categoryPool([d], 'npcs'), [])
+  assert.deepEqual(taggedNotes([d], 'npcs'), [])
   assert.deepEqual(
-    collectCategories([d, { ...n, id: '2' }]).map((t) => t.name),
+    collectTags([d, { ...n, id: '2' }]).map((t) => t.name),
     ['npcs', 'worldbuilding', 'deleted'],
   )
   const r = restoreNote(d)

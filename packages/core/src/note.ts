@@ -23,7 +23,7 @@ export interface Note {
   plain?: boolean
 }
 
-export type NoteKind = 'category' | 'timeline' | 'loose'
+export type NoteKind = 'tagPage' | 'dated' | 'loose'
 
 const DATETIME_TITLE = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/
 const TAG = /#[\wͰ-Ͽἀ-῿]+/g
@@ -83,15 +83,15 @@ export function markdownToNote(filename: string, raw: string, fileTime?: number)
   }
 }
 
-export function categoryName(note: Note): string | null {
+export function tagPageName(note: Note): string | null {
   const title = note.title.trim()
   if (!title.startsWith('#') || note.body.trim() !== '') return null
   return title.slice(1).trim().toLowerCase() || null
 }
 
 export function noteKind(note: Note): NoteKind {
-  if (categoryName(note)) return 'category'
-  if (DATETIME_TITLE.test(note.title.trim())) return 'timeline'
+  if (tagPageName(note)) return 'tagPage'
+  if (DATETIME_TITLE.test(note.title.trim())) return 'dated'
   return 'loose'
 }
 
@@ -138,21 +138,21 @@ export function restoreNote(note: Note): Note {
 /** Whether a search or query asks for deleted notes (it mentions #deleted). */
 export const wantsDeleted = (q: string) => /(^|\s)-?#deleted(?![\wͰ-Ͽἀ-῿])/i.test(q)
 
-export function inCategory(note: Note, cat: string): boolean {
-  if (cat !== DELETED_TAG && isDeleted(note)) return false
-  return note.tags.includes(cat) || categoryName(note) === cat
+export function hasTag(note: Note, tag: string): boolean {
+  if (tag !== DELETED_TAG && isDeleted(note)) return false
+  return note.tags.includes(tag) || tagPageName(note) === tag
 }
 
-export function collectCategories(notes: Note[]): { name: string; count: number }[] {
+export function collectTags(notes: Note[]): { name: string; count: number }[] {
   const names = new Set<string>()
   for (const note of notes) {
-    const page = categoryName(note)
+    const page = tagPageName(note)
     if (page) names.add(page)
     note.tags.forEach((tag) => names.add(tag))
   }
   return (
     [...names]
-      .map((name) => ({ name, count: notes.filter((note) => inCategory(note, name)).length }))
+      .map((name) => ({ name, count: notes.filter((note) => hasTag(note, name)).length }))
       .filter((tag) => tag.count > 0)
       // #deleted always comes last, after the tags in use
       .sort(
@@ -184,8 +184,8 @@ export function excerpt(body: string, max = 140): string {
 }
 
 // A tag's notebook: every note with the tag, without the tag's own "#tag" page.
-export function categoryPool(notes: Note[], cat: string): Note[] {
-  return notes.filter((n) => inCategory(n, cat) && noteKind(n) !== 'category')
+export function taggedNotes(notes: Note[], tag: string): Note[] {
+  return notes.filter((n) => hasTag(n, tag) && noteKind(n) !== 'tagPage')
 }
 
 /**
